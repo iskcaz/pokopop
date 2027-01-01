@@ -1,0 +1,15 @@
+services:
+  relay:
+    build:
+      context: ../..
+      dockerfile: deploy/relay/Dockerfile
+    restart: unless-stopped
+    # Terminate TLS at a local reverse proxy. Only trust X-Forwarded-For
+    # when that proxy always overwrites the header with the real client IP.
+    ports:
+      - "127.0.0.1:${VPAD_RELAY_PORT:-8787}:8787"
+    environment:
+      VPAD_TRUST_PROXY: "${VPAD_TRUST_PROXY:-false}"
+      VPAD_MAX_ROOMS: "${VPAD_MAX_ROOMS:-500}"
+      VPAD_MAX_CONNECTIONS: "${VPAD_MAX_CONNECTIONS:-1000}"
+      VPAD_MAX_CONNECTIONS_PER_IP: "${VPAD_MAX_CONNECTIONS_PER_IP:-20}"

@@ -1,0 +1,11 @@
+{
+  "appId": "com.example.pokopop",
+  "appName": "PokoPop",
+  "webDir": "../mobile-web/dist",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#f7d299",
+    "preferredContentMode": "mobile",
+    "allowsLinkPreview": false
+  }
+}

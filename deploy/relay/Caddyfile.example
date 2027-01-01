@@ -1,0 +1,11 @@
+# Replace this hostname. Run Caddy on the same host as the relay.
+pad.example.com {
+    handle /vpad-ws {
+        reverse_proxy 127.0.0.1:8787
+    }
+    handle_path /vpad/* {
+        root * /srv/pokopop
+        file_server
+    }
+    redir /vpad /vpad/ 308
+}

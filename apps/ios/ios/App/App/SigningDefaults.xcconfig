@@ -1,0 +1,5 @@
+// Public defaults. Copy LocalSigning.xcconfig.example to LocalSigning.xcconfig
+// for a locally signed build. The optional include keeps the public project
+// free of a real Apple Team ID or private bundle identifier.
+PRODUCT_BUNDLE_IDENTIFIER = com.example.pokopop
+#include? "../LocalSigning.xcconfig"

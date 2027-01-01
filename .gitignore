@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+dist-demo/
+build/
+DerivedData/
+.vite/
+.wrangler/
+*.tsbuildinfo
+apps/desktop/mac-helper/vpad-mac-helper
+refs/ui-inspiration/prototypes/icons/
+refs/ui-inspiration/prototypes/*-assets/
+apps/mobile-web/public/*/
+apps/ios/ios/App/App/public/
+apps/ios/ios/App/build/
+apps/ios/ios/DerivedData/
+refs/ui-inspiration/handoff-to-astra/
+refs/ui-inspiration/benchmarks/images/
+refs/ui-inspiration/avatars/ai-fanworks-ref/
+refs/ui-inspiration/avatars/generated/
+refs/ui-inspiration/avatars/*.png
+refs/ui-inspiration/avatars/*.jpg
+refs/ui-inspiration/avatars/*.webp
+
+# Logs & runtime
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.vpad/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+!.vscode/extensions.json
+# Per-developer iOS signing overrides
+apps/ios/ios/App/LocalSigning.xcconfig
+
+.playwright-cli/
+output/playwright/
+*.mobileprovision
+*.p12
+*.p8

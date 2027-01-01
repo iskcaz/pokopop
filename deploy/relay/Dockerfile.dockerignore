@@ -1,0 +1,13 @@
+# Send only the relay and protocol sources to the builder.
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!apps/relay/package.json
+!apps/relay/tsconfig.json
+!apps/relay/src/index.ts
+!packages/protocol/package.json
+!packages/protocol/tsconfig.json
+!packages/protocol/src/index.ts
+!scripts/relay-server.mjs

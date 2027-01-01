@@ -1,0 +1,29 @@
+{
+  "name": "pokopop-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PokoPop turns your phone into a voice controller for AI agents on macOS.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "vitest run",
+    "build": "pnpm -r --if-present build",
+    "check": "pnpm typecheck && pnpm test",
+    "demo": "pnpm --filter @vpad/mobile-web demo",
+    "start:mac": "node scripts/start-mac.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "doctor:mac": "node scripts/doctor.mjs",
+    "setup:mac-asr": "node scripts/setup-mac-asr.mjs",
+    "build:demo": "pnpm --filter @vpad/mobile-web run build:demo"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.8.2",
+    "vitest": "^3.2.4"
+  }
+}

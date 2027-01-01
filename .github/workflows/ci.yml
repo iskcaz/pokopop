@@ -1,0 +1,42 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Scan tracked files for privacy and secret keywords
+        run: node scripts/check-public.mjs
+      - name: Install pinned pnpm
+        run: npm install -g pnpm@12.15.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm check
+      - run: node scripts/e2e-smoke.mjs
+      - name: Sync iOS web bundle and Swift packages
+        if: runner.os == 'macOS'
+        run: pnpm --filter @vpad/ios run sync
+      - name: Build unsigned iOS Simulator app
+        if: runner.os == 'macOS'
+        working-directory: apps/ios/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build

@@ -1,0 +1,20 @@
+{
+  "name": "@vpad/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node -e \"if (process.platform === 'darwin') require('node:child_process').execFileSync('sh', ['mac-helper/build.sh'], { stdio: 'inherit' })\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@vpad/protocol": "workspace:*",
+    "qrcode": "^1.5.4",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.6",
+    "@types/ws": "^8.18.2",
+    "@vpad/relay": "workspace:*"
+  }
+}
