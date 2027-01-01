@@ -22,7 +22,7 @@ const PUBLIC_THEME_WEBP = [
 ];
 
 const REQUIRED_FILES = [
-  "README.md", "README_zh-CN.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
+  "README.md", "README_en.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
   "apps/mobile-web/public/theme/LICENSE-ASSETS.md",
   "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md", ".github/workflows/ci.yml",
   "docs/media/day.png", "docs/media/night.png",
@@ -32,11 +32,17 @@ const read = (path: string) => readFileSync(resolve(ROOT, path), "utf8");
 describe("workspace structure & architecture guards", () => {
   it("ships the bilingual release files, matching screenshots and MIT notice", () => {
     for (const path of REQUIRED_FILES) expect(existsSync(resolve(ROOT, path)), path).toBe(true);
-    for (const file of ["README.md", "README_zh-CN.md"]) {
+    for (const file of ["README.md", "README_en.md"]) {
       for (const term of ["PokoPop", "Node.js 24", "pnpm demo", "docs/media/day.png", "docs/media/night.png"]) {
         expect(read(file), file).toContain(term);
       }
     }
+    expect(read("README.md")).toContain("为什么做 PokoPop");
+    expect(read("README.md")).toContain("AI 娘合租客厅互动模式");
+    expect(read("README.md")).toContain("[English](README_en.md)");
+    expect(read("README_en.md")).toContain("Why I Built PokoPop");
+    expect(read("README_en.md")).toContain("AI-girl living-room interaction mode");
+    expect(read("README_en.md")).toContain("[简体中文](README.md)");
     expect(read("LICENSE")).toContain("Copyright (c) 2026 ethanxu");
   });
 
@@ -65,8 +71,8 @@ describe("workspace structure & architecture guards", () => {
     expect(themeFiles.filter((file) => file !== "LICENSE-ASSETS.md" && !PUBLIC_THEME_WEBP.includes(file))).toEqual([]);
     expect(themeFiles.filter((file) => /-mark\.(?:svg|webp)$/i.test(file))).toEqual([]);
     expect(read("apps/mobile-web/public/theme/LICENSE-ASSETS.md")).toContain("CC BY-NC-SA 4.0");
-    expect(read("README.md")).toContain("AI-girl living-room interaction mode");
-    expect(read("README_zh-CN.md")).toContain("AI 娘合租客厅互动模式");
+    expect(read("README.md")).toContain("AI 娘合租客厅互动模式");
+    expect(read("README_en.md")).toContain("AI-girl living-room interaction mode");
   });
 
   it("uses an App Store compatible permissive open-source license (MIT/Apache-2.0)", () => {

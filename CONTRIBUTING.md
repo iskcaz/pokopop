@@ -10,7 +10,7 @@ node scripts/e2e-smoke.mjs
 node scripts/check-public.mjs
 ```
 
-The last command checks the Git index. Stage intended changes first. Never stage local signing overrides, generated bundles, credentials, real transcripts, `astra-assets/` or `local-theme/`. The allow-listed files under `apps/mobile-web/public/theme/` are public artwork and may be staged with their `LICENSE-ASSETS.md`. Use synthetic fixtures for tests. Run `pnpm demo`, `pnpm run build:demo` and check the AI-girl living room in both day/night themes plus the minimal layout after interface changes. Keep [English](README.md) and [Chinese](README_zh-CN.md) instructions in sync.
+The last command checks the Git index. Stage intended changes first. Never stage local signing overrides, generated bundles, credentials, real transcripts, `astra-assets/` or `local-theme/`. The allow-listed files under `apps/mobile-web/public/theme/` are public artwork and may be staged with their `LICENSE-ASSETS.md`. Use synthetic fixtures for tests. Run `pnpm demo`, `pnpm run build:demo` and check the AI-girl living room in both day/night themes plus the minimal layout after interface changes. Keep [Chinese](README.md) and [English](README_en.md) instructions in sync.
 
 On macOS with Xcode, sync the web assets and verify the unsigned simulator build.
 

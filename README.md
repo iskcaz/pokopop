@@ -1,12 +1,29 @@
 # PokoPop
 
-[简体中文](README_zh-CN.md) · [Release notes](CHANGELOG.md) · [Security](SECURITY.md)
+把 AI 会话装进掌心，轻声说一句，电脑替你送到正确窗口。
 
-Pick an AI session on your phone, dictate or type a short instruction, then send it to the right window on your Mac. Read long answers and code on the larger screen. PokoPop shows session status and lets you respond to supported approval prompts.
+[English](README_en.md) · [在线试玩（免安装）](https://iskcaz.github.io/pokopop/) · [版本记录](CHANGELOG.md) · [安全说明](SECURITY.md) · [素材许可](apps/mobile-web/public/theme/LICENSE-ASSETS.md)
 
-**v0.1.1** supports **macOS** on the desktop. The interface is primarily in Chinese. The public build opens in the full **AI-girl living-room interaction mode**, with three day/night rooms, character art, and the complete slingshot prop set. Settings provides a one-tap switch to the minimal card mode. No PokoPop account or hosted service is required.
+<p align="center">
+  <img src="docs/media/day.png" width="360" alt="日间 AI 娘合租客厅，包含角色、工位和弹射道具">
+  <img src="docs/media/night.png" width="360" alt="夜间 AI 娘合租客厅，包含角色、工位和弹射道具">
+</p>
 
-## Architecture
+**先玩一下：** 用手机或电脑浏览器打开 <https://iskcaz.github.io/pokopop/>，直接进入客厅，拉弹弓、扔道具、切换日夜和极简模式，无需安装。
+
+## 为什么做 PokoPop
+
+平时在 Mac 上经常同时开着好几个 AI，Claude Code、Codex、Gemini、ChatGPT、豆包、Cursor……各自跑着各自的活。想补一句需求、催一下进度，每次都得来回切窗口、找输入框，再敲一长串字。前阵子看到市面上冒出各种给 Vibe Coding 做的专用语音小硬件、改装遥控器和掌上键盘，我突然反应过来：手边本来就躺着一台自带麦克风、触控屏、震动马达，还装好了我最顺手语音输入法的设备——**手机**，干嘛还要多买一个硬件？
+
+不过我并不想把电脑屏幕硬塞进手机里，也不想在手机小屏上看长篇回复和代码 Diff。看代码还是电脑大屏最爽。手机只要老老实实当一块**随手拿起的无线语音输入板**就够了：拇指点一下想找的 AI 和会话，贴近手机轻声说完，扫一眼核对改掉听错的词，点一下或拉一下皮筋发出去，电脑自动切到对应窗口把话送进去，抬头接着看大屏。
+
+一开始做完纯卡片列表，我用两天就觉得它像监控面板，冷冰冰的。既然每天都要和这些 AI 朝夕相处，不如干脆把它们请进同一间合租客厅里：正在干活的伏案敲电脑，闲着的去沙发喝茶，卡住的举牌等你一键点允许。派活时把话折成纸飞机弹过去，谁摸鱼了还能弹个糖果、冰美式、小红花或者鸡蛋逗一逗。需要安静专注时，设置里一键就能切回极简卡片。
+
+底线也很简单：不做账号，不做订阅，不绑死任何一家输入法。电脑上你本来登着哪些 AI，就直接用哪些；手机上系统听写、第三方语音输入法或本地离线模型，随你挑。同 Wi-Fi 下核对 6 位数字就能零服务器直连，出门也可以接自己搭的端到端加密中继。
+
+**v0.1.1** 的桌面端支持 **macOS**，界面以中文为主。公开版打开即进入完整的 **AI 娘合租客厅互动模式**，包含 3 套日夜客厅、角色立绘和全套弹射道具；设置里可以一键切换到极简卡片模式。无需注册 PokoPop 账号，也不依赖官方服务器。
+
+## 架构
 
 ```text
 Phone (Web / iOS Capacitor)
@@ -14,25 +31,21 @@ Phone (Web / iOS Capacitor)
   └─ Self-hosted E2EE Relay (ciphertext only) ─▶ Mac Host ─▶ AI Agents
 ```
 
-The first route stays on the local network. The relay route forwards encrypted message and audio frames, while the relay can still see connection metadata.
+第一条路径只在局域网内传输。中继路径转发加密后的消息和音频帧，但中继仍可见连接元数据。
 
-## Why PokoPop
+## 为什么选 PokoPop
 
-| Capability | PokoPop | A single vendor's official mobile app | Tailscale + SSH / remote desktop |
+| 能力 | PokoPop | 单家官方手机端 | Tailscale + SSH / 远程桌面 |
 | --- | --- | --- | --- |
-| Multiple AI agents | One phone surface for supported agent sessions | Usually limited to one vendor | Depends on separate tools and windows |
-| Phone-side session routing, voice and approvals | Built in, with a confirmation step before sending | Vendor-specific | Usually requires terminal or desktop UI |
-| Account or VPN required | No PokoPop account; direct Wi-Fi or a self-hosted relay | Usually a vendor account | Tailscale or another VPN is normally required |
-| Privacy and relay visibility | Direct mode stays local; self-hosted relay forwards ciphertext and sees metadata | Provider-dependent | VPN/remote host sees network and login metadata |
+| 多 Agent 聚合 | 一个手机界面管理受支持的多个 Agent 会话 | 通常只覆盖一家服务商 | 依赖额外工具和窗口，通常不会聚合 |
+| 手机侧会话定位、语音与审批 | 内置，发送前保留核对步骤 | 由服务商自行决定 | 通常还要操作终端或桌面界面 |
+| 是否需要账号或 VPN | 不需要 PokoPop 账号，可直连 Wi-Fi 或自托管中继 | 通常需要服务商账号 | 通常需要 Tailscale 或其他 VPN |
+| 隐私与中继可见性 | 直连模式留在本地；自托管中继转发密文并可见元数据 | 取决于服务商 | VPN/远程主机可见网络和登录元数据 |
 
-<p align="center">
-  <img src="docs/media/day.png" width="280" alt="Daytime AI-girl living room with character art and props">
-  <img src="docs/media/night.png" width="280" alt="Nighttime AI-girl living room with character art and props">
-</p>
 
-## Get the source
+## 获取源码
 
-Use **Node.js 24** (required by Capacitor CLI 9.2.1) and **pnpm 12.15.0**. Install pnpm with `npm install --global pnpm@12.15.0` if needed. The first install and Swift package resolution require internet access.
+请使用 **Node.js 24**（Capacitor CLI 9.2.1 的要求）和 **pnpm 12.15.0**。如未安装 pnpm，运行 `npm install --global pnpm@12.15.0`。首次安装依赖和解析 Swift 包需要联网。
 
 ```sh
 git clone https://github.com/iskcaz/pokopop.git
@@ -40,19 +53,19 @@ cd pokopop
 pnpm install --frozen-lockfile
 ```
 
-### 1. Offline Demo · browser only
+### 1. 本机浏览器离线试玩 · Offline Demo
 
 ```sh
 pnpm demo
 ```
 
-This opens a loopback preview directly in **离线演示** (offline demo). If the browser stays closed, visit the local URL printed by Vite. Choose a card, tap **键盘打字** (keyboard), type a sample and try the send arrow. Sessions and delivery are simulated. No phone, pairing, microphone or model is needed for this exercise. Stop with Ctrl+C. On the regular pairing page, **先离线试用** starts the same trial.
+浏览器会直接打开「离线演示」的 AI 娘客厅。若未自动打开，访问 Vite 打印的本机地址。点一位角色（或切到极简模式点一张卡片），选「键盘打字」，输入短句，试试发送箭头或直接拉弹弓弹射。会话和投递均为模拟，试玩无需手机、配对、麦克风或模型。按 Ctrl+C 停止。普通网页的配对页也有「先离线试用」入口。
 
-For a zero-install trial, open the [GitHub Pages online demo](https://iskcaz.github.io/pokopop/) on a phone or desktop browser. It is deployed from the repository's `pages.yml` workflow using the public `dist-demo` build. The online demo is static and simulated, so it does not connect to a Mac, relay or microphone.
+也可以直接打开 [GitHub Pages 在线试玩](https://iskcaz.github.io/pokopop/)，在手机或电脑浏览器零安装体验。它由仓库内的 `pages.yml` 工作流自动部署 `dist-demo` 公共构建产物。在线演示是静态模拟页面，不会连接 Mac、中继或麦克风。
 
-### 2. iPhone and Mac · same Wi-Fi, no server
+### 2. Mac + Xcode 自编译 iPhone 客户端 · 同 Wi-Fi 零服务器直连
 
-Use a Mac with Xcode and its command line tools, an iPhone running iOS 16 or later, and an Apple ID signed into Xcode. A free Personal Team can sign a development build for your own device. Apple may require periodic re-signing. This release distributes source only.
+准备好安装了 Xcode 和命令行工具的 Mac、iOS 16 或以上的 iPhone，并在 Xcode 登录 Apple ID。免费 Personal Team 可给自己的设备签开发版，可能需要定期重新签名。本版仅分发源码。
 
 ```sh
 pnpm build
@@ -61,25 +74,25 @@ cp -n apps/ios/ios/App/LocalSigning.xcconfig.example apps/ios/ios/App/LocalSigni
 open apps/ios/ios/App/App.xcodeproj
 ```
 
-1. Edit the ignored `LocalSigning.xcconfig` next to the Xcode project. Replace the example with a unique bundle ID and your team ID. Keep these stable for upgrades and Keychain access. The public default is `com.example.pokopop`. Select the **App** scheme, choose your iPhone, enable Developer Mode if prompted, and run. Repeat the sync after web changes.
-2. Open a disposable chat on your Mac. Run `pnpm run start:mac --lan-only` from the repository root. Allow the indicated helper under **System Settings → Privacy & Security → Accessibility** and check with `pnpm run doctor:mac` in another terminal.
-3. Allow Local Network on the phone. Under **附近电脑** (nearby computers), choose your Mac. Compare all six digits on both screens. Click **允许** (allow) on the Mac only for your own matching request. If discovery fails, check Wi-Fi client isolation and local network permissions.
-4. Pick a session, type a harmless line, select **只填不发** (fill only), and tap the arrow. Verify the text appears in the intended input without submitting. **送出即发** submits immediately. Stop the Mac process with Ctrl+C.
+1. 编辑 Xcode 工程旁已被 Git 忽略的 `LocalSigning.xcconfig`，把示例值换成唯一的 Bundle ID 和你的 Team ID。后续升级保持两者不变，以便继续访问钥匙串。公开默认值为 `com.example.pokopop`。选择 **App** 方案和你的 iPhone，按提示开启开发者模式后运行。网页改动后重新执行同步命令。
+2. 在 Mac 打开测试会话。在仓库根目录运行 `pnpm run start:mac --lan-only`。按提示到「系统设置 → 隐私与安全性 → 辅助功能」授权对应辅助程序，在另一个终端运行 `pnpm run doctor:mac` 自检。
+3. 在手机允许「本地网络」，从「附近电脑」选中 Mac。确认是本人操作且两端六位核对码完全相同，再在 Mac 点「允许」。搜不到电脑时检查 Wi-Fi 客户端隔离和本地网络权限。
+4. 选中会话，输入无敏感信息的短句，选「只填不发」后点发送箭头。核对目标输入框已填入文字且未提交。「送出即发」会直接提交。按 Ctrl+C 停止 Mac 进程。
 
-### 3. Across networks · Docker relay and HTTPS web client
+### 3. 跨网使用 · Docker 自托管加密中继 + HTTPS 网页
 
-Use a server with a domain pointing to it, Docker Compose, and a host reverse proxy such as Caddy. Allow inbound TCP 80/443. The relay listens on loopback. The phone also needs a trusted HTTPS origin serving the web client.
+准备一台有域名解析的服务器、Docker Compose 和运行在宿主机上的反向代理（例如 Caddy）。开放 TCP 80 和 443 端口。中继只映射到本机回环地址。手机还需要从可信的 HTTPS 站点加载网页。
 
 ```sh
-# On the server, from a clean checkout after the frozen install
+# 在服务器的干净克隆根目录完成锁文件安装后执行
 pnpm --filter @vpad/mobile-web... build
 docker compose -f deploy/relay/docker-compose.yml up -d --build
 curl -fsS http://127.0.0.1:8787/healthz
 ```
 
-Publish only the **contents** of `apps/mobile-web/dist/` to a dedicated directory readable by Caddy, e.g. `/srv/pokopop`. Use the [Caddy site block](deploy/relay/Caddyfile.example) with your hostname, reload Caddy and check `https://pad.example.com/vpad/`. The example serves that directory under `/vpad/` and proxies WebSocket upgrades at `/vpad-ws`. Keep the trailing slash on the page URL. Never publish the project root.
+只将 `apps/mobile-web/dist/` **里面的文件**部署到 Caddy 可读的专用目录，例如 `/srv/pokopop`。将 [Caddy 配置示例](deploy/relay/Caddyfile.example) 中的域名换成自己的，重载 Caddy，检查 `https://pad.example.com/vpad/`。示例把静态目录挂到 `/vpad/`，把 `/vpad-ws` 的 WebSocket 连接转给中继。保留网页地址末尾的斜杠。不要对外提供仓库根目录。
 
-On the **Mac**, complete the helper and Accessibility setup above, stop any earlier process, and replace both example hosts below.
+回到 **Mac**，按上文编译并授权辅助程序，先停止旧进程，再将下面两处域名换成自己的。
 
 ```sh
 pnpm build
@@ -88,22 +101,22 @@ VPAD_RELAY_URL=wss://pad.example.com/vpad-ws \
 pnpm start:mac
 ```
 
-Scan the private QR code with the phone camera to open the site, or open the QR image at the path printed on the Mac. Anyone with the link has the room key. The fragment stays out of HTTP requests, but the page can read it. Use a server and client build you trust. The relay sees connection metadata and forwards encrypted message and audio frames. Browser pairing uses local storage and does not grant native administrator privileges.
+用手机相机扫 Mac 上的私人二维码打开网页。也可以按终端提示的路径打开二维码图片。持有链接的人就拥有房间密钥。URL 片段不会随 HTTP 请求发送，但网页能读取它，请只使用可信的服务器和前端构建。中继可见连接元数据，消息与音频帧经过端到端加密。网页使用浏览器本地存储保存配对，不获得原生主控权限。
 
-## Controls, audio and privacy
+## 日常操作、语音与隐私
 
-- **设置 → 外观** (settings → appearance) switches between **白天** (day) and **夜晚** (night), and **界面风格** switches between the default AI-girl living room and minimal cards. The default public theme includes three day/night rooms, character portraits, motion frames and the complete `goods.webp` / `surprise.webp` props. If a theme file is missing, the app safely falls back to minimal cards. To use your own licensed artwork, set `POKOPOP_THEME_DIR` to a directory with the filenames listed in [vite.config.ts](apps/mobile-web/vite.config.ts), then rebuild. Commercial distributions must replace the included non-commercial artwork with assets you have permission to use.
-- Start with the keyboard. System dictation and third-party keyboards follow their providers’ data policies. Optional on-device recognition is under **设置 → 发射与道具 → 语音引擎 → 手机离线** in the iOS build. For Mac recognition, review [model terms and fingerprints](THIRD_PARTY_NOTICES.md), install Python 3 or uv, run `pnpm setup:mac-asr` and restart the Mac process. Choose **电脑算力** to send audio to your paired Mac.
-- Paired devices can see task titles, activity summaries and approval prompts. Native LAN pairing grants management access and stores pairing data in Keychain. List devices with `pnpm run doctor:mac --devices`. Stop the Mac process before `pnpm run doctor:mac --revoke <deviceId>`, then restart. If a QR code leaked, restart with `--rotate` and pair again. Keep `~/.config/vpad` private. Existing configuration names and protocol identifiers are retained for compatibility.
+- 在「设置 → 外观」切换白天和夜晚，在「界面风格」一键切换 AI 娘客厅和极简卡片。公开主题默认包含 3 套日夜客厅、角色立绘、动作帧以及 `goods.webp` / `surprise.webp` 全套道具。缺图时会安全回退极简卡片。要使用自有且获授权的素材，可将 `POKOPOP_THEME_DIR` 指向包含 [vite.config.ts](apps/mobile-web/vite.config.ts) 所列文件名的目录后重新构建。商业分发时请替换仓库自带的非商业素材。
+- 可直接使用键盘。系统听写与第三方输入法按各自的数据政策处理语音。iOS 端可在「设置 → 发射与道具 → 语音引擎 → 手机离线」下载可选模型。要使用 Mac 离线转写，先阅读[模型条款和指纹](THIRD_PARTY_NOTICES.md)，准备 Python 3 或 uv，运行 `pnpm setup:mac-asr` 并重启 Mac 进程。选「电脑算力」后，音频会发往已配对的 Mac。
+- 配对设备能看到任务标题、活动摘要和审批提示。原生局域网配对授予管理权限，配对信息存入钥匙串。运行 `pnpm run doctor:mac --devices` 列出设备。撤销时先停止 Mac 进程，运行 `pnpm run doctor:mac --revoke <deviceId>` 后重启。若二维码泄露，请带 `--rotate` 重启并重新配对。妥善保管 `~/.config/vpad`。为兼容已有设备，保留原配置名和协议标识。
 
-## Uninstall and clean up
+## 彻底卸载与清理
 
-Stop the Mac process with Ctrl+C. In **System Settings → Privacy & Security → Accessibility**, turn off access for the PokoPop helper. Remove the local pairing and configuration directory (`~/.config/vpad`) after revoking any devices you no longer use. If you used the browser client, clear its site data and local storage for the PokoPop host. Delete the checkout and the downloaded iOS app when you are finished.
+先按 Ctrl+C 停止 Mac 进程。在「系统设置 → 隐私与安全性 → 辅助功能」关闭 PokoPop 辅助程序的权限。撤销不再使用的设备后，可删除本机配对与配置目录 `~/.config/vpad`。使用网页端时，清除 PokoPop 站点的浏览器数据和本地存储。最后删除代码目录和已下载的 iOS App。
 
-## Credits & artwork license
+## 致谢与素材许可
 
-PokoPop source code is [MIT licensed](LICENSE), Copyright (c) 2026 ethanxu. The artwork shipped in `apps/mobile-web/public/theme/` is licensed separately under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). It is for non-commercial use, requires attribution, and adaptations must be shared under the same license. See [the asset license](apps/mobile-web/public/theme/LICENSE-ASSETS.md) for the full bilingual notice.
+PokoPop 源码采用 [MIT 许可证](LICENSE)，Copyright (c) 2026 ethanxu。`apps/mobile-web/public/theme/` 内随仓库发布的美术素材另行采用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 授权，仅限非商业使用，二次创作须署名并以相同协议共享。完整中英声明见[素材许可文件](apps/mobile-web/public/theme/LICENSE-ASSETS.md)。
 
-The character concepts are credited to [ApprenTice-Von/AI-Fanworks](https://github.com/ApprenTice-Von/AI-Fanworks), the `ApprenTice/AI-Girls-and-Chibis` community reference, [ZipZipPipe's *大 AI 与小 AI 们*](https://www.bilibili.com/video/BV1tE9XBbErS/) and [ZipZipPipe's profile](https://space.bilibili.com/4168597), all under CC BY-NC-SA 4.0. The DeepSeek whale-girl concept is by 上善无形 as a ZipZipPipe derivative design. PokoPop's chibi sprites, motion frames, three day/night living-room backgrounds and props are newly generated derivative assets based on those community concepts and keep the same license.
+角色人设参考 [ApprenTice-Von/AI-Fanworks](https://github.com/ApprenTice-Von/AI-Fanworks) 社区仓库中的 `ApprenTice/AI-Girls-and-Chibis`、[ZipZipPipe《大 AI 与小 AI 们》](https://www.bilibili.com/video/BV1tE9XBbErS/) 及其[个人空间](https://space.bilibili.com/4168597)，均遵循 CC BY-NC-SA 4.0。DeepSeek 鲸鱼娘原作设定来自上善无形（ZipZipPipe 二次设计）。本项目基于上述社区二创设定重新生成 Q 版精灵图、动作帧、3 套日夜客厅背景与道具图集，并沿用 CC BY-NC-SA 4.0。
 
-This is an unofficial community derivative project. It has no official affiliation with Google, OpenAI, Anthropic, DeepSeek, ByteDance, Tencent, xAI, Moonshot AI, Alibaba, Zhipu, Cursor or their respective products and trademarks. Third-party software, model weights, names and marks retain their own terms. See [third-party notices](THIRD_PARTY_NOTICES.md) and [contributing and build checks](CONTRIBUTING.md).
+本项目是非官方社区二创，与 Google、OpenAI、Anthropic、DeepSeek、字节跳动、腾讯、xAI、月之暗面、阿里、智谱、Cursor 等公司及其产品、商标均无任何官方关联。第三方软件、模型权重、名称与商标各自适用原有条款。详见[第三方声明](THIRD_PARTY_NOTICES.md)与[贡献和构建检查指南](CONTRIBUTING.md)。
