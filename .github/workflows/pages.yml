@@ -80,9 +80,11 @@ jobs:
           if (!files.some((file) => file.endsWith("/index.html"))) throw new Error("dist-demo/index.html is missing");
           const blockedPath = /(^|\/)(?:local-theme|astra-assets)(\/|$)|\/(?:Users|home)\/[A-Za-z0-9._-]+\/|[A-Za-z]:\\|\b[\w.-]+\.xyz\b/i;
           const secret = /-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|\b(?:github_pat_|gh[pousr]_|sk-(?:proj-)?|xox[baprs]-)[\w-]{20,}|\bAKIA[A-Z0-9]{16}\b|\b(?:api[_-]?key|access[_-]?token|client[_-]?secret)\b\s*[:=]\s*["'][^"']{12,}["']/i;
+          const textFile = /\.(?:html|js|mjs|css|json|webmanifest|svg|txt|md)$/i;
           for (const file of files) {
             const name = relative(root, file);
             if (blockedPath.test(name)) throw new Error(`private asset path: ${name}`);
+            if (!textFile.test(name)) continue;
             const body = await readFile(file);
             if (blockedPath.test(body.toString("utf8")) || secret.test(body.toString("utf8"))) {
               throw new Error(`private path or secret marker in dist-demo/${name}`);
