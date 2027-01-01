@@ -1,8 +1,8 @@
 # Security policy
 
-For issues affecting v0.1.0, use [GitHub Private Vulnerability Reporting](https://github.com/iskcaz/pokopop/security/advisories/new) under **Security → Report a vulnerability**. If the form is unavailable, wait for private reporting to be enabled. Keep security details out of public issues, discussions and pull requests.
+For issues affecting v0.1.x, use [GitHub Private Vulnerability Reporting](https://github.com/iskcaz/pokopop/security/advisories/new) under **Security → Report a vulnerability**. If the form is unavailable, wait for private reporting to be enabled. Keep security details out of public issues, discussions and pull requests.
 
-Include the affected revision, operating system, connection mode, observed impact and a minimal reproduction using synthetic data. Remove pairing URLs and QR codes, credentials, real prompts, session titles, recordings, device identifiers and private network details. Do not attach a live configuration or an unredacted screenshot.
+Include the affected revision, operating system, connection mode, observed impact and a minimal reproduction using synthetic data. Remove pairing URLs and QR codes, credentials, real prompts, session titles, recordings, device identifiers and private network details. Do not attach a live configuration, an unredacted screenshot or private artwork files. Public artwork under `apps/mobile-web/public/theme/` is intentionally distributable under its separate CC BY-NC-SA 4.0 license.
 
 ## Operating safely
 

@@ -4,9 +4,9 @@
 
 用手机选中 Mac 上的 AI 会话，口述或打字，核对后送到对应窗口。长回复和代码留在电脑大屏看。手机上可以查看会话状态，也能处理受支持的审批请求。
 
-**v0.1.0** 的桌面端支持 **macOS**，界面以中文为主，文档提供中英文两版。公开版默认使用极简卡片，可以切换日间和夜间主题。无需注册 PokoPop 账号，也不依赖官方服务器。
+**v0.1.1** 的桌面端支持 **macOS**，界面以中文为主，文档提供中英文两版。公开版打开即进入完整的 **AI 娘合租客厅互动模式**，包含 3 套日夜客厅、角色立绘和全套弹射道具；设置里可以一键切换到极简卡片模式。无需注册 PokoPop 账号，也不依赖官方服务器。
 
-## 极简架构
+## 架构
 
 ```text
 Phone (Web / iOS Capacitor)
@@ -26,8 +26,8 @@ Phone (Web / iOS Capacitor)
 | 隐私与中继可见性 | 直连模式留在本地；自托管中继转发密文并可见元数据 | 取决于服务商 | VPN/远程主机可见网络和登录元数据 |
 
 <p align="center">
-  <img src="docs/media/day.png" width="280" alt="日间极简模式下的六个模拟会话与语音输入栏">
-  <img src="docs/media/night.png" width="280" alt="同一组模拟会话的夜间模式">
+  <img src="docs/media/day.png" width="280" alt="日间 AI 娘客厅与角色立绘、道具">
+  <img src="docs/media/night.png" width="280" alt="夜间 AI 娘客厅与角色立绘、道具">
 </p>
 
 ## 获取源码
@@ -92,7 +92,7 @@ pnpm start:mac
 
 ## 日常操作、语音与隐私
 
-- 在「设置 → 外观」切换白天和夜晚。自定义卡片标识可编辑 [pokedeck-state.ts](apps/mobile-web/src/pokedeck-state.ts) 的 `BRAND_BADGES`。要启用本地角色主题，在 `apps/mobile-web/public/local-theme/` 放入自有或获授权的背景、头像、标识和精灵图。文件名见 [vite.config.ts](apps/mobile-web/vite.config.ts)，精灵图布局见 [deck.js](apps/mobile-web/src/deck.js)。重新构建后即可切换「界面风格」。缺图时自动使用卡片。完整主题会进入常规构建和 iOS 同步产物，公开部署前请移除并重建。离线试玩命令始终排除角色主题。
+- 在「设置 → 外观」切换白天和夜晚，在「界面风格」一键切换 AI 娘客厅和极简卡片。公开主题默认包含 3 套日夜客厅、角色立绘、动作帧以及 `goods.webp` / `surprise.webp` 全套道具。缺图时会安全回退极简卡片。要使用自有且获授权的素材，可将 `POKOPOP_THEME_DIR` 指向包含 [vite.config.ts](apps/mobile-web/vite.config.ts) 所列文件名的目录后重新构建。商业分发时请替换仓库自带的非商业素材。
 - 可直接使用键盘。系统听写与第三方输入法按各自的数据政策处理语音。iOS 端可在「设置 → 发射与道具 → 语音引擎 → 手机离线」下载可选模型。要使用 Mac 离线转写，先阅读[模型条款和指纹](THIRD_PARTY_NOTICES.md)，准备 Python 3 或 uv，运行 `pnpm setup:mac-asr` 并重启 Mac 进程。选「电脑算力」后，音频会发往已配对的 Mac。
 - 配对设备能看到任务标题、活动摘要和审批提示。原生局域网配对授予管理权限，配对信息存入钥匙串。运行 `pnpm run doctor:mac --devices` 列出设备。撤销时先停止 Mac 进程，运行 `pnpm run doctor:mac --revoke <deviceId>` 后重启。若二维码泄露，请带 `--rotate` 重启并重新配对。妥善保管 `~/.config/vpad`。为兼容已有设备，保留原配置名和协议标识。
 
@@ -100,6 +100,10 @@ pnpm start:mac
 
 先按 Ctrl+C 停止 Mac 进程。在「系统设置 → 隐私与安全性 → 辅助功能」关闭 PokoPop 辅助程序的权限。撤销不再使用的设备后，可删除本机配对与配置目录 `~/.config/vpad`。使用网页端时，清除 PokoPop 站点的浏览器数据和本地存储。最后删除代码目录和已下载的 iOS App。
 
-## 许可与开发
+## 致谢与素材许可
 
-PokoPop 源码采用 [MIT 许可证](LICENSE)。Copyright (c) 2026 ethanxu。官方及私用角色立绘不在 MIT 授权范围内，本版本不含这些美术资源。第三方软件、模型权重、名称与商标各自适用原有条款。详见[第三方声明](THIRD_PARTY_NOTICES.md)与[贡献和构建检查指南](CONTRIBUTING.md)。
+PokoPop 源码采用 [MIT 许可证](LICENSE)，Copyright (c) 2026 ethanxu。`apps/mobile-web/public/theme/` 内随仓库发布的美术素材另行采用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 授权，仅限非商业使用，二次创作须署名并以相同协议共享。完整中英声明见[素材许可文件](apps/mobile-web/public/theme/LICENSE-ASSETS.md)。
+
+角色人设参考 [ApprenTice-Von/AI-Fanworks](https://github.com/ApprenTice-Von/AI-Fanworks) 社区仓库中的 `ApprenTice/AI-Girls-and-Chibis`、[ZipZipPipe《大 AI 与小 AI 们》](https://www.bilibili.com/video/BV1tE9XBbErS/) 及其[个人空间](https://space.bilibili.com/4168597)，均遵循 CC BY-NC-SA 4.0。DeepSeek 鲸鱼娘原作设定来自上善无形（ZipZipPipe 二次设计）。本项目基于上述社区二创设定重新生成 Q 版精灵图、动作帧、3 套日夜客厅背景与道具图集，并沿用 CC BY-NC-SA 4.0。
+
+本项目是非官方社区二创，与 Google、OpenAI、Anthropic、DeepSeek、字节跳动、腾讯、xAI、月之暗面、阿里、智谱、Cursor 等公司及其产品、商标均无任何官方关联。第三方软件、模型权重、名称与商标各自适用原有条款。详见[第三方声明](THIRD_PARTY_NOTICES.md)与[贡献和构建检查指南](CONTRIBUTING.md)。

@@ -14,6 +14,10 @@ apps/desktop/mac-helper/vpad-mac-helper
 refs/ui-inspiration/prototypes/icons/
 refs/ui-inspiration/prototypes/*-assets/
 apps/mobile-web/public/*/
+!apps/mobile-web/public/theme/
+!apps/mobile-web/public/theme/**
+apps/mobile-web/public/local-theme/
+apps/mobile-web/public/astra-assets/
 apps/ios/ios/App/App/public/
 apps/ios/ios/App/build/
 apps/ios/ios/DerivedData/

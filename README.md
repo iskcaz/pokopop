@@ -4,7 +4,7 @@
 
 Pick an AI session on your phone, dictate or type a short instruction, then send it to the right window on your Mac. Read long answers and code on the larger screen. PokoPop shows session status and lets you respond to supported approval prompts.
 
-**v0.1.0** supports **macOS** on the desktop. The interface is primarily in Chinese. The public build opens in a minimal card view with day and night themes. No PokoPop account or hosted service is required.
+**v0.1.1** supports **macOS** on the desktop. The interface is primarily in Chinese. The public build opens in the full **AI-girl living-room interaction mode**, with three day/night rooms, character art, and the complete slingshot prop set. Settings provides a one-tap switch to the minimal card mode. No PokoPop account or hosted service is required.
 
 ## Architecture
 
@@ -26,8 +26,8 @@ The first route stays on the local network. The relay route forwards encrypted m
 | Privacy and relay visibility | Direct mode stays local; self-hosted relay forwards ciphertext and sees metadata | Provider-dependent | VPN/remote host sees network and login metadata |
 
 <p align="center">
-  <img src="docs/media/day.png" width="280" alt="Day theme showing six simulated agent sessions and the voice input bar">
-  <img src="docs/media/night.png" width="280" alt="The same six sessions in the night theme">
+  <img src="docs/media/day.png" width="280" alt="Daytime AI-girl living room with character art and props">
+  <img src="docs/media/night.png" width="280" alt="Nighttime AI-girl living room with character art and props">
 </p>
 
 ## Get the source
@@ -92,7 +92,7 @@ Scan the private QR code with the phone camera to open the site, or open the QR 
 
 ## Controls, audio and privacy
 
-- **设置 → 外观** (settings → appearance) switches between **白天** (day) and **夜晚** (night). For custom badges, edit `BRAND_BADGES` in [pokedeck-state.ts](apps/mobile-web/src/pokedeck-state.ts). For a local character theme, provide your own licensed backgrounds, portraits, marks and sprite sheets in `apps/mobile-web/public/local-theme/`. Follow the exact filenames in [vite.config.ts](apps/mobile-web/vite.config.ts) and sprite layout in [deck.js](apps/mobile-web/src/deck.js). Rebuild and select **界面风格**. Incomplete sets fall back to cards. Complete sets enter normal builds and iOS sync. Keep them out of public deployments. The demo always omits them.
+- **设置 → 外观** (settings → appearance) switches between **白天** (day) and **夜晚** (night), and **界面风格** switches between the default AI-girl living room and minimal cards. The default public theme includes three day/night rooms, character portraits, motion frames and the complete `goods.webp` / `surprise.webp` props. If a theme file is missing, the app safely falls back to minimal cards. To use your own licensed artwork, set `POKOPOP_THEME_DIR` to a directory with the filenames listed in [vite.config.ts](apps/mobile-web/vite.config.ts), then rebuild. Commercial distributions must replace the included non-commercial artwork with assets you have permission to use.
 - Start with the keyboard. System dictation and third-party keyboards follow their providers’ data policies. Optional on-device recognition is under **设置 → 发射与道具 → 语音引擎 → 手机离线** in the iOS build. For Mac recognition, review [model terms and fingerprints](THIRD_PARTY_NOTICES.md), install Python 3 or uv, run `pnpm setup:mac-asr` and restart the Mac process. Choose **电脑算力** to send audio to your paired Mac.
 - Paired devices can see task titles, activity summaries and approval prompts. Native LAN pairing grants management access and stores pairing data in Keychain. List devices with `pnpm run doctor:mac --devices`. Stop the Mac process before `pnpm run doctor:mac --revoke <deviceId>`, then restart. If a QR code leaked, restart with `--rotate` and pair again. Keep `~/.config/vpad` private. Existing configuration names and protocol identifiers are retained for compatibility.
 
@@ -100,6 +100,10 @@ Scan the private QR code with the phone camera to open the site, or open the QR 
 
 Stop the Mac process with Ctrl+C. In **System Settings → Privacy & Security → Accessibility**, turn off access for the PokoPop helper. Remove the local pairing and configuration directory (`~/.config/vpad`) after revoking any devices you no longer use. If you used the browser client, clear its site data and local storage for the PokoPop host. Delete the checkout and the downloaded iOS app when you are finished.
 
-## License and development
+## Credits & artwork license
 
-PokoPop source code is [MIT licensed](LICENSE). Copyright (c) 2026 ethanxu. Official and private character artwork is excluded from the MIT grant and from this release. Third-party software, model weights, names and marks retain their own terms. See [third-party notices](THIRD_PARTY_NOTICES.md) and [contributing and build checks](CONTRIBUTING.md).
+PokoPop source code is [MIT licensed](LICENSE), Copyright (c) 2026 ethanxu. The artwork shipped in `apps/mobile-web/public/theme/` is licensed separately under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). It is for non-commercial use, requires attribution, and adaptations must be shared under the same license. See [the asset license](apps/mobile-web/public/theme/LICENSE-ASSETS.md) for the full bilingual notice.
+
+The character concepts are credited to [ApprenTice-Von/AI-Fanworks](https://github.com/ApprenTice-Von/AI-Fanworks), the `ApprenTice/AI-Girls-and-Chibis` community reference, [ZipZipPipe's *大 AI 与小 AI 们*](https://www.bilibili.com/video/BV1tE9XBbErS/) and [ZipZipPipe's profile](https://space.bilibili.com/4168597), all under CC BY-NC-SA 4.0. The DeepSeek whale-girl concept is by 上善无形 as a ZipZipPipe derivative design. PokoPop's chibi sprites, motion frames, three day/night living-room backgrounds and props are newly generated derivative assets based on those community concepts and keep the same license.
+
+This is an unofficial community derivative project. It has no official affiliation with Google, OpenAI, Anthropic, DeepSeek, ByteDance, Tencent, xAI, Moonshot AI, Alibaba, Zhipu, Cursor or their respective products and trademarks. Third-party software, model weights, names and marks retain their own terms. See [third-party notices](THIRD_PARTY_NOTICES.md) and [contributing and build checks](CONTRIBUTING.md).

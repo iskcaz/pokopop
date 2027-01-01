@@ -152,7 +152,7 @@ try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{/* storage unavailable
 const valid=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;
 const pad=valid(saved.pad,3)?saved.pad:0;
 let decor=valid(saved.decor,3)?saved.decor:0;
-let minimal=!hasArt||saved.minimal===true,ball=saved.ball===true,dark=saved.dark===true,sound=saved.sound!==false,haptics=saved.haptics!==false;
+let minimal=hasArt?saved.minimal===true:true,ball=saved.ball===true,dark=saved.dark===true,sound=saved.sound!==false,haptics=saved.haptics!==false;
 let wild=saved.toyBounce==='wild';
 const nativeVoice=getNativeVoicePlugin();
 const voiceStyles=['auto','native','island'];
@@ -274,7 +274,7 @@ function letter(name){
 }
 function resident(i,art,brand,label,generic=false){
  const [look,,,,line]=profiles[art];
- const mark=generic||!hasArt?letter(brand):asset(look+'-mark.'+([2,3,6,7,8,9,10].includes(art)?'svg':'webp'));
+ const mark=letter(brand);
  const face=hasArt&&!generic?asset(look+'-face.webp'):mark;
  return {key:live?brand:look,look,art,face,i,name:label,brand,line,mark,chat:chat.has(art),tasks:[],turnOfPhrase:0,
   x:0,y:0,tx:0,ty:0,vx:0,vy:0,place:0,desk:0,steps:0,turn:false,walk:false,angle:0,spin:0,land:-5,

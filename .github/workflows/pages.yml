@@ -52,6 +52,22 @@ jobs:
           import { readFile, readdir } from "node:fs/promises";
           import { join, relative } from "node:path";
           const root = "apps/mobile-web/dist-demo";
+          const themeNames = [
+            "sun.webp", "moon.webp", "glass.webp", "glass-night.webp", "sakura.webp", "sakura-night.webp",
+            "bare.webp", "goods.webp", "surprise.webp",
+            "chatgpt.webp", "chatgpt-face.webp", "chatgpt-motion.webp",
+            "claude.webp", "claude-face.webp", "claude-motion.webp",
+            "cursor.webp", "cursor-face.webp", "cursor-motion.webp",
+            "deepseek.webp", "deepseek-face.webp", "deepseek-motion.webp",
+            "doubao.webp", "doubao-face.webp", "doubao-motion.webp",
+            "gemini.webp", "gemini-face.webp", "gemini-motion.webp",
+            "glm.webp", "glm-face.webp", "glm-motion.webp",
+            "grok.webp", "grok-face.webp", "grok-motion.webp",
+            "kimi.webp", "kimi-face.webp", "kimi-motion.webp",
+            "qwen.webp", "qwen-face.webp", "qwen-motion.webp",
+            "terminal.webp", "terminal-face.webp", "terminal-motion.webp",
+            "workbuddy.webp", "workbuddy-face.webp", "workbuddy-motion.webp",
+          ];
           const files = [];
           async function walk(dir) {
             for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -62,7 +78,7 @@ jobs:
           }
           await walk(root);
           if (!files.some((file) => file.endsWith("/index.html"))) throw new Error("dist-demo/index.html is missing");
-          const blockedPath = /(^|\/)local-theme(\/|$)|\/(?:Users|home)\/[A-Za-z0-9._-]+\/|[A-Za-z]:\\|\b[\w.-]+\.xyz\b/i;
+          const blockedPath = /(^|\/)(?:local-theme|astra-assets)(\/|$)|\/(?:Users|home)\/[A-Za-z0-9._-]+\/|[A-Za-z]:\\|\b[\w.-]+\.xyz\b/i;
           const secret = /-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|\b(?:github_pat_|gh[pousr]_|sk-(?:proj-)?|xox[baprs]-)[\w-]{20,}|\bAKIA[A-Z0-9]{16}\b|\b(?:api[_-]?key|access[_-]?token|client[_-]?secret)\b\s*[:=]\s*["'][^"']{12,}["']/i;
           for (const file of files) {
             const name = relative(root, file);
@@ -71,6 +87,15 @@ jobs:
             if (blockedPath.test(body.toString("utf8")) || secret.test(body.toString("utf8"))) {
               throw new Error(`private path or secret marker in dist-demo/${name}`);
             }
+          }
+          const themeDir = join(root, "theme");
+          const themeFiles = await readdir(themeDir);
+          const webpFiles = themeFiles.filter((name) => /\.webp$/i.test(name));
+          if (themeNames.length !== 45 || webpFiles.length !== 45 || themeNames.some((name) => !themeFiles.includes(name)) || webpFiles.some((name) => !themeNames.includes(name))) {
+            throw new Error(`dist-demo/theme must contain exactly the ${themeNames.length} allow-listed webp files`);
+          }
+          if (themeFiles.some((name) => /-mark\.(?:svg|webp)$/i.test(name)) || files.some((file) => /(?:^|\/)astra-assets(?:\/|$)/.test(file))) {
+            throw new Error("private brand marks or astra-assets leaked into dist-demo");
           }
           const html = await readFile(join(root, "index.html"), "utf8");
           if (!html.includes('src="./assets/') || !html.includes('href="./manifest.webmanifest"')) {
@@ -113,6 +138,23 @@ jobs:
           const html = await get("/pokopop/");
           const references = [...html.matchAll(/(?:src|href)="(\.\/[^"#?]+)"/g)].map((match) => match[1]);
           for (const reference of references) await get(`/pokopop/${reference.slice(2)}`);
+          const themeNames = [
+            "sun.webp", "moon.webp", "glass.webp", "glass-night.webp", "sakura.webp", "sakura-night.webp",
+            "bare.webp", "goods.webp", "surprise.webp",
+            "chatgpt.webp", "chatgpt-face.webp", "chatgpt-motion.webp",
+            "claude.webp", "claude-face.webp", "claude-motion.webp",
+            "cursor.webp", "cursor-face.webp", "cursor-motion.webp",
+            "deepseek.webp", "deepseek-face.webp", "deepseek-motion.webp",
+            "doubao.webp", "doubao-face.webp", "doubao-motion.webp",
+            "gemini.webp", "gemini-face.webp", "gemini-motion.webp",
+            "glm.webp", "glm-face.webp", "glm-motion.webp",
+            "grok.webp", "grok-face.webp", "grok-motion.webp",
+            "kimi.webp", "kimi-face.webp", "kimi-motion.webp",
+            "qwen.webp", "qwen-face.webp", "qwen-motion.webp",
+            "terminal.webp", "terminal-face.webp", "terminal-motion.webp",
+            "workbuddy.webp", "workbuddy-face.webp", "workbuddy-motion.webp",
+          ];
+          for (const name of themeNames) await get(`/pokopop/theme/${name}`);
           await new Promise((resolve) => server.close(resolve));
           console.log(`Verified /pokopop/ with ${references.length} referenced assets and 0 HTTP errors`);
           NODE

@@ -4,8 +4,26 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = resolve(import.meta.dirname, "..");
 
+const PUBLIC_THEME_WEBP = [
+  "sun.webp", "moon.webp", "glass.webp", "glass-night.webp", "sakura.webp", "sakura-night.webp",
+  "bare.webp", "goods.webp", "surprise.webp",
+  "chatgpt.webp", "chatgpt-face.webp", "chatgpt-motion.webp",
+  "claude.webp", "claude-face.webp", "claude-motion.webp",
+  "cursor.webp", "cursor-face.webp", "cursor-motion.webp",
+  "deepseek.webp", "deepseek-face.webp", "deepseek-motion.webp",
+  "doubao.webp", "doubao-face.webp", "doubao-motion.webp",
+  "gemini.webp", "gemini-face.webp", "gemini-motion.webp",
+  "glm.webp", "glm-face.webp", "glm-motion.webp",
+  "grok.webp", "grok-face.webp", "grok-motion.webp",
+  "kimi.webp", "kimi-face.webp", "kimi-motion.webp",
+  "qwen.webp", "qwen-face.webp", "qwen-motion.webp",
+  "terminal.webp", "terminal-face.webp", "terminal-motion.webp",
+  "workbuddy.webp", "workbuddy-face.webp", "workbuddy-motion.webp",
+];
+
 const REQUIRED_FILES = [
   "README.md", "README_zh-CN.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
+  "apps/mobile-web/public/theme/LICENSE-ASSETS.md",
   "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md", ".github/workflows/ci.yml",
   "docs/media/day.png", "docs/media/night.png",
 ];
@@ -35,6 +53,20 @@ describe("workspace structure & architecture guards", () => {
     expect(read(ios + "App/Info.plist")).toMatch(/CFBundleDisplayName<\/key>\s*<string>PokoPop<\/string>/);
     expect(read("apps/mobile-web/index.html")).toContain("<title>PokoPop</title>");
     expect(JSON.parse(read("apps/mobile-web/public/manifest.webmanifest"))).toMatchObject({ name: "PokoPop", short_name: "PokoPop" });
+  });
+
+  it("keeps the public artwork allow-list and dual-license boundary explicit", () => {
+    const themeDir = resolve(ROOT, "apps/mobile-web/public/theme");
+    expect(existsSync(themeDir)).toBe(true);
+    const themeFiles = readdirSync(themeDir);
+    expect(PUBLIC_THEME_WEBP).toHaveLength(45);
+    for (const file of PUBLIC_THEME_WEBP) expect(themeFiles, file).toContain(file);
+    expect(themeFiles.filter((file) => /\.webp$/i.test(file))).toHaveLength(45);
+    expect(themeFiles.filter((file) => file !== "LICENSE-ASSETS.md" && !PUBLIC_THEME_WEBP.includes(file))).toEqual([]);
+    expect(themeFiles.filter((file) => /-mark\.(?:svg|webp)$/i.test(file))).toEqual([]);
+    expect(read("apps/mobile-web/public/theme/LICENSE-ASSETS.md")).toContain("CC BY-NC-SA 4.0");
+    expect(read("README.md")).toContain("AI-girl living-room interaction mode");
+    expect(read("README_zh-CN.md")).toContain("AI 娘合租客厅互动模式");
   });
 
   it("uses an App Store compatible permissive open-source license (MIT/Apache-2.0)", () => {

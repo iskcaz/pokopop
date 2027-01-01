@@ -1,6 +1,10 @@
 # Third-party notices
 
-PokoPop v0.1.0 is a source distribution. Dependency code and optional speech models retain their own licenses. No model weights, character packs or signed apps are included. See [pnpm-lock.yaml](pnpm-lock.yaml) and [Package.resolved](apps/ios/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved) for the resolved dependencies.
+PokoPop v0.1.0 is a source distribution. Dependency code and optional speech models retain their own licenses. The public character artwork shipped under `apps/mobile-web/public/theme/` is governed by its separate CC BY-NC-SA 4.0 notice below. No speech model weights or signed apps are included. See [pnpm-lock.yaml](pnpm-lock.yaml) and [Package.resolved](apps/ios/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved) for the resolved dependencies.
+
+## Public artwork
+
+The artwork in `apps/mobile-web/public/theme/` consists of PokoPop chibi sprites, motion frames, three day/night living-room backgrounds and prop images. It is a derivative community work based on the references credited in [LICENSE-ASSETS.md](apps/mobile-web/public/theme/LICENSE-ASSETS.md), and is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Attribution is required, commercial use is excluded, and adaptations must use the same license. The project is unofficial and has no affiliation with the companies or marks named in that notice.
 
 ## iOS speech
 
