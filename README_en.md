@@ -32,14 +32,24 @@ My first version was just a list of cards. After two days it felt like a monitor
 
 The boundary is just as deliberate. No account, no subscription and no lock-in to one input method. The AIs already signed in on the Mac are the ones PokoPop uses. On the phone, choose system dictation, a third-party voice keyboard or a local offline model. On the same Wi-Fi, compare six digits and connect directly with no server. Away from home, connect to a self-hosted end-to-end encrypted relay.
 
-**v0.1.1** supports **macOS** on the desktop. The interface is primarily Chinese. The public build opens in the full **AI-girl living-room interaction mode**, with three day/night rooms, character art and the complete slingshot prop set. Settings provides a one-tap switch to minimal cards. No PokoPop account or hosted service is required.
+**v0.2.0** supports **Windows (one-click installer & portable ZIP) and macOS** on the desktop, and **Android (ready-to-install APK), iOS (Xcode build), and Web** on mobile. The interface is primarily Chinese. The public build opens in the full **AI-girl living-room interaction mode**, with three day/night rooms, character art and the complete slingshot prop set. Settings provides a one-tap switch to minimal cards. No PokoPop account or hosted service is required.
+
+## Download installers (Recommended: Windows + Android, zero setup)
+
+Download directly from [GitHub Releases](https://github.com/iskcaz/pokopop/releases/latest):
+
+- **Windows PC**: run `PokoPop-Setup-x64.exe` (per-user installer, no admin required) or unzip `PokoPop-win-x64-portable.zip` and launch `PokoPop.exe`. No Node.js or developer tools needed.
+- **Android phone**: install `PokoPop-android.apk` (Android 8.0+, no Google Play Services required).
+- **Connect on the same Wi-Fi (no server)**:
+  1. Keep both devices on the same Wi-Fi. Tap your computer under **附近电脑** (nearby computers) in the Android app — or tap **扫一扫** (scan QR) to scan the zero-secret LAN discovery QR code shown in the Windows tray app if your router blocks mDNS.
+  2. Verify all **six digits** match on both screens, then click **允许** (allow) on the computer.
 
 ## Architecture
 
 ```text
-Phone (Web / iOS Capacitor)
-  ├─ Same Wi-Fi Direct (6-digit SAS) ─▶ Mac Host (Node Daemon + Local ASR + mac-helper) ─▶ AI Agents
-  └─ Self-hosted E2EE Relay (ciphertext only) ─▶ Mac Host ─▶ AI Agents
+Phone (Android APK / iOS Capacitor / Web)
+  ├─ Same Wi-Fi Direct (6-digit SAS) ─▶ Desktop Host (Windows Tray App / Mac Daemon + Helper) ─▶ AI Agents
+  └─ Self-hosted E2EE Relay (ciphertext only) ─▶ Desktop Host ─▶ AI Agents
 ```
 
 The first route stays on the local network. The relay route forwards encrypted message and audio frames, while the relay can still see connection metadata.

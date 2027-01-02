@@ -3,10 +3,12 @@ import {
   createCipheriv, createECDH, createHash, hkdfSync, randomBytes, randomUUID, timingSafeEqual,
 } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { fileURLToPath } from "node:url";
 import type { DesktopCore } from "./index.js";
 import { generateAdminToken, hashAdminToken, type DeviceMetadata } from "./pairing.js";
 import type { TransportCredentials } from "./transport.js";
 import { mountLanDirect } from "./lan-direct.js";
+import { buildLanDiscoveryUri, getLanIpv4Addresses, startMdnsResponder } from "./mdns.js";
 
 const LIFETIME_MS = 60_000;
 const MAX_BODY_BYTES = 4096;
@@ -21,10 +23,13 @@ interface PairingPayload {
 }
 
 interface PairingPrompt {
+  requestId: string;
   deviceName: string;
   code: string;
   signal: AbortSignal;
 }
+
+type NativeClientType = "ios_app" | "android_app";
 
 export interface LanPairingOptions {
   hostName: string;
@@ -114,6 +119,46 @@ function promptOnMac({ deviceName, code, signal }: PairingPrompt): Promise<boole
   });
 }
 
+function promptOnWindows({ requestId, deviceName, code, signal }: PairingPrompt): Promise<boolean> {
+  if (process.platform !== "win32" || signal.aborted) return Promise.resolve(false);
+  const helper = process.env.VPAD_HELPER_BIN
+    || fileURLToPath(new URL("../win-helper/vpad-win-helper.exe", import.meta.url));
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (value: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      signal.removeEventListener("abort", abort);
+      resolve(value);
+    };
+    const child = spawn(helper, ["prompt-pairing"], {
+      stdio: ["pipe", "pipe", "ignore"], windowsHide: true,
+    });
+    let output = "";
+    child.stdout?.setEncoding("utf8").on("data", (chunk: string) => { output += chunk; });
+    child.once("error", () => finish(false));
+    child.once("close", (codeValue) => {
+      if (codeValue !== 0) return finish(false);
+      try {
+        const result = JSON.parse(output) as { ok?: unknown; accepted?: unknown };
+        finish(result.ok === true && result.accepted === true);
+      } catch {
+        finish(false);
+      }
+    });
+    const abort = () => {
+      child.kill();
+      finish(false);
+    };
+    const timer = setTimeout(abort, LIFETIME_MS).unref();
+    child.stdin?.once("error", abort);
+    if (signal.aborted) return abort();
+    signal.addEventListener("abort", abort, { once: true });
+    child.stdin?.end(JSON.stringify({ requestId, deviceName, code }));
+  });
+}
+
 function advertise(hostName: string, hostId: string, port: number, direct: boolean) {
   const child = spawn("/usr/bin/dns-sd", [
     "-R", hostName, "_pokedeck._tcp", "local", String(port), "ver=1", `hostId=${hostId.slice(0, 12)}`,
@@ -178,7 +223,7 @@ interface RequestState {
 }
 
 export function createLanPairingServer(options: LanPairingOptions) {
-  const { hostName, hostId, promptUser = promptOnMac } = options;
+  const { hostName, hostId, promptUser = process.platform === "win32" ? promptOnWindows : promptOnMac } = options;
   const requests = new Map<string, RequestState>();
   const attempts = new Map<string, number[]>();
   let pendingId: string | undefined;
@@ -219,17 +264,18 @@ export function createLanPairingServer(options: LanPairingOptions) {
   }
 
   async function approve(
-    id: string, deviceId: string, prompt: PairingPrompt, sealed: ReturnType<typeof sealPairing>, adminTokenHash: string,
+    id: string, deviceId: string, clientType: NativeClientType, prompt: Omit<PairingPrompt, "requestId">,
+    sealed: ReturnType<typeof sealPairing>, adminTokenHash: string,
   ) {
     const request = current(id);
     if (!request) return;
     try {
-      const allowed = await promptUser(prompt);
-      if (allowed === true && current(id) === request) {
+      const allowed = await promptUser({ requestId: id, ...prompt });
+      if (allowed === true && current(id) === request && !options.core?.isPairingLocked()) {
         const result = await options.onApproveDevice(deviceId, {
-          role: "admin", clientType: "ios_app", deviceName: prompt.deviceName, adminTokenHash,
+          role: "admin", clientType, deviceName: prompt.deviceName, adminTokenHash,
         });
-        if (result !== false && current(id) === request) request.outcome = { status: "approved", ...sealed };
+        if (result !== false && current(id) === request && !options.core?.isPairingLocked()) request.outcome = { status: "approved", ...sealed };
       }
     } catch {
       // Fail closed on prompt failure, cancellation or failed trust persistence.
@@ -271,12 +317,15 @@ export function createLanPairingServer(options: LanPairingOptions) {
     const body = await readBody(req, res);
     if (!body || res.destroyed) return;
     if (pathname === "/pair/cancel") return reply(res, 200, status(body.id, body.pollToken, true));
-    if (pendingId && current(pendingId)) return reply(res, 409, { error: "BUSY" });
+    if (options.core?.isPairingLocked()) return reply(res, 403, { error: "PAIRING_LOCKED" });
     const { deviceId, deviceName, clientPublicKey } = body;
+    const clientType = body.clientType === undefined ? "ios_app" : body.clientType;
     if (typeof deviceId !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(deviceId)
-      || typeof deviceName !== "string" || typeof clientPublicKey !== "string") {
+      || typeof deviceName !== "string" || typeof clientPublicKey !== "string"
+      || (clientType !== "ios_app" && clientType !== "android_app")) {
       return reply(res, 400, { error: "BAD_REQUEST" });
     }
+    if (pendingId && current(pendingId)) return reply(res, 409, { error: "BUSY" });
     const pairing = preparePairing(clientPublicKey, options.pairing);
     if (!pairing) return reply(res, 400, { error: "INVALID_KEY" });
     const { requestId, serverPublicKey, code, sealed, adminTokenHash } = pairing;
@@ -288,7 +337,7 @@ export function createLanPairingServer(options: LanPairingOptions) {
     });
     pendingId = requestId;
     reply(res, 200, { requestId, pollToken: token.toString("hex"), hostName, serverPublicKey, expiresInMs: LIFETIME_MS });
-    void approve(requestId, deviceId, { deviceName: safeDeviceName(deviceName), code, signal: controller.signal }, sealed, adminTokenHash);
+    void approve(requestId, deviceId, clientType, { deviceName: safeDeviceName(deviceName), code, signal: controller.signal }, sealed, adminTokenHash);
   }
 
   const server = createServer({ requestTimeout: 10_000, headersTimeout: 5_000 }, (req, res) => {
@@ -300,10 +349,16 @@ export function createLanPairingServer(options: LanPairingOptions) {
   const direct = options.core && options.credentials
     ? mountLanDirect(server, options.core, options.credentials, options)
     : undefined;
+  let stopAdvertisement: (() => void) | undefined;
   server.once("listening", () => {
     const address = server.address();
-    if (process.platform === "darwin" && options.advertiseBonjour !== false && address && typeof address === "object") {
-      server.once("close", advertise(hostName, hostId, address.port, Boolean(direct)));
+    if (options.advertiseBonjour !== false && address && typeof address === "object") {
+      if (process.platform === "darwin") {
+        stopAdvertisement = advertise(hostName, hostId, address.port, Boolean(direct));
+      } else {
+        stopAdvertisement = startMdnsResponder({ hostName, hostId, port: address.port, direct: Boolean(direct) }).close;
+      }
+      if (stopAdvertisement) server.once("close", stopAdvertisement);
     }
   });
   server.once("close", () => {
@@ -330,6 +385,11 @@ export async function startLanPairingServer(options: LanPairingOptions) {
   if (!address || typeof address === "string") throw new Error("Missing LAN pairing address");
   return {
     port: address.port,
+    // A tray process can outlive Wi-Fi changes and sleep/resume.
+    get lanIps() { return getLanIpv4Addresses(); },
+    getLanDiscoveryUri: (ip = getLanIpv4Addresses()[0]) => ip
+      ? buildLanDiscoveryUri({ ip, port: address.port, hostId: options.hostId, hostName: options.hostName })
+      : undefined,
     disconnectDevice: (deviceId: string) => server.direct?.disconnectDevice(deviceId),
     getMobileCount: () => server.direct?.getMobileCount() ?? 0,
     pushSnapshot: (force = true) => server.direct?.pushSnapshot(force) ?? Promise.resolve(),

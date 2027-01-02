@@ -7,6 +7,7 @@ import {
   guessDeviceName,
   loadSecurePairing,
   normalizeLanPairing,
+  parseLanDiscoveryUri,
   resolveLanDirectUrl,
   saveSecurePairing,
 } from "./native-pairing.js";
@@ -26,6 +27,7 @@ describe("native pairing helpers", () => {
       startDiscovery: async () => {},
       stopDiscovery: async () => {},
       startLanPairing: async () => ({ requestId: "r", hostName: "Mac", code: "123456" }),
+      startLanPairingDirect: async () => ({ requestId: "direct-r", hostName: "Windows PC", code: "654321" }),
       pollLanPairing: async () => ({ status: "pending" as const }),
       cancelLanPairing: async () => {},
       scanQr: async () => ({ cancelled: true }),
@@ -156,8 +158,56 @@ describe("native pairing helpers", () => {
   it("guesses clean Chinese/Apple device names and extracts plugin errors", () => {
     expect(guessDeviceName("Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X)")).toBe("iPhone");
     expect(guessDeviceName("Mozilla/5.0 (iPad; CPU OS 19_0 like Mac OS X)")).toBe("iPad");
-    expect(guessDeviceName("Mozilla/5.0 (Linux; Android 15)")).toBe("手机");
+    expect(guessDeviceName("Mozilla/5.0 (Linux; Android 15)")).toBe("Android");
     expect(extractPluginError(new Error("电脑正在处理其他配对请求。"), "fallback")).toBe("电脑正在处理其他配对请求。");
     expect(extractPluginError({}, "fallback")).toBe("fallback");
+  });
+
+  it("parses only keyless private IPv4 LAN discovery codes", () => {
+    expect(parseLanDiscoveryUri("pokopop://lan?ip=192.168.1.20&port=43123&hostId=ABCDEF012345&name=Mac")).toEqual({
+      host: "192.168.1.20", port: 43123, hostId: "abcdef012345", hostName: "Mac",
+    });
+    for (const ip of ["10.4.2.1", "172.16.10.2", "172.31.255.254"]) {
+      expect(parseLanDiscoveryUri("pokopop://lan?ip=" + ip + "&port=43123&hostId=abcdef012345")).not.toBeNull();
+    }
+    for (const raw of [
+      "pokopop://lan?ip=" + [8, 8, 8, 8].join(".") + "&port=43123&hostId=abcdef012345",
+      "pokopop://lan?ip=" + [127, 0, 0, 1].join(".") + "&port=43123&hostId=abcdef012345",
+      "pokopop://lan?ip=" + [169, 254, 1, 1].join(".") + "&port=43123&hostId=abcdef012345",
+      "pokopop://lan?ip=172." + "32.1.1&port=43123&hostId=abcdef012345",
+      "pokopop://lan?ip=10.999.0.1&port=43123&hostId=abcdef012345",
+      "pokopop://lan?ip=192.168.1.20&port=0&hostId=abcdef012345",
+      "pokopop://lan?ip=192.168.1.20&port=43123&hostId=bad",
+      "pokopop://lan?ip=192.168.1.20&port=43123&hostId=abcdef012345&key=secret",
+      "pokopop://lan?ip=192.168.1.20&port=43123&hostId=abcdef012345&secret=secret",
+      "pokopop://lan?ip=192.168.1.20&port=43123&hostId=abcdef012345&token=secret",
+      "pokopop://lan?ip=192.168.1.20&port=43123&hostId=abcdef012345&hostId=abcdef012345",
+    ]) expect(parseLanDiscoveryUri(raw)).toBeNull();
+  });
+
+  it("supports the optional direct-pairing call on a native plugin", async () => {
+    const direct = {
+      requestId: "direct-r", hostName: "Windows PC", code: "654321",
+    };
+    let received: unknown;
+    const startLanPairingDirect = async (options: unknown) => { received = options; return direct; };
+    const fakePlugin = {
+      addListener: () => ({ remove: () => {} }),
+      startDiscovery: async () => {}, stopDiscovery: async () => {},
+      startLanPairing: async () => ({ requestId: "r", hostName: "Mac", code: "123456" }),
+      startLanPairingDirect,
+      pollLanPairing: async () => ({ status: "pending" as const }),
+      cancelLanPairing: async () => {}, scanQr: async () => ({ cancelled: true }),
+    };
+    const plugin = getNativePairingPlugin({
+      Capacitor: { isNativePlatform: () => true, Plugins: { PokeDeckPairing: fakePlugin } },
+    });
+    expect(plugin?.startLanPairingDirect).toBe(startLanPairingDirect);
+    const options = {
+      host: "192.168.1.20", port: 43123, hostId: "abcdef012345",
+      deviceId: "phone-1", deviceName: "Android",
+    };
+    expect(await plugin?.startLanPairingDirect?.(options)).toEqual(direct);
+    expect(received).toEqual(options);
   });
 });

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Android cannot express private CIDRs here. Native code validates numeric
+         LAN addresses before pairing or returning ws:// endpoints. The relay
+         uses wss:// and application frames are end-to-end encrypted. -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

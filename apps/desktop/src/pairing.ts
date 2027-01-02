@@ -273,6 +273,9 @@ export const DEFAULT_APP_WHITELIST = [
   "Visual Studio Code",
   "Claude",
   "Codex",
+  "Windows Terminal",
+  "PowerShell",
+  "Command Prompt",
 ] as const;
 
 export const DEFAULT_ALLOWED_BUNDLE_IDS = [
@@ -287,6 +290,19 @@ export const DEFAULT_ALLOWED_BUNDLE_IDS = [
   "com.todesktop.230313mzl4w4u92",
   "com.microsoft.VSCode",
   "com.anthropic.claudefordesktop",
+  "win:antigravity.exe",
+  "win:codex.exe",
+  "win:chatgpt.exe",
+  "win:claude.exe",
+  "win:cursor.exe",
+  "win:code.exe",
+  "win:doubao.exe",
+  "win:workbuddy.exe",
+  "win:gemini.exe",
+  "win:windowsterminal.exe",
+  "win:pwsh.exe",
+  "win:powershell.exe",
+  "win:cmd.exe",
 ] as const;
 
 /** Raw terminal emulators (and any manually opted-in browsers) default to insert-only (autoSubmit=false). */
@@ -296,6 +312,13 @@ const DEFAULT_INSERT_ONLY_KEYS = new Set<string>([
   "iTerm2",
   "com.apple.Terminal",
   "com.googlecode.iterm2",
+  "Windows Terminal",
+  "PowerShell",
+  "Command Prompt",
+  "win:windowsterminal.exe",
+  "win:pwsh.exe",
+  "win:powershell.exe",
+  "win:cmd.exe",
   "Google Chrome",
   "豆包浏览器",
   "com.google.Chrome",
@@ -311,6 +334,8 @@ export class AppPolicy {
     if (this.blocked.has(appName) || (bundleId && this.blocked.has(bundleId))) {
       return false;
     }
+    // Windows display names are not an identity. Never fall back to them for an unknown image.
+    if (bundleId && /^win:/i.test(bundleId)) return this.allowedBundleIds.has(bundleId);
     if (bundleId && this.allowedBundleIds.has(bundleId)) return true;
     return this.allowedNames.has(appName);
   }

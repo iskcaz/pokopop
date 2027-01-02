@@ -37,7 +37,7 @@ export type AgentTask = z.infer<typeof agentTaskSchema>;
 
 export const deviceRoleSchema = z.enum(["admin", "member"]);
 export type DeviceRole = z.infer<typeof deviceRoleSchema>;
-export const deviceClientTypeSchema = z.enum(["ios_app", "web", "unknown"]);
+export const deviceClientTypeSchema = z.enum(["ios_app", "android_app", "web", "unknown"]);
 export type DeviceClientType = z.infer<typeof deviceClientTypeSchema>;
 const deviceIdSchema = z.string().min(1).max(128);
 const countSchema = z.number().int().min(0);

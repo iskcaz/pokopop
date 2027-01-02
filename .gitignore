@@ -5,12 +5,33 @@ node_modules/
 # Build outputs
 dist/
 dist-demo/
+dist-release/
+.cache/
 build/
 DerivedData/
 .vite/
 .wrangler/
 *.tsbuildinfo
 apps/desktop/mac-helper/vpad-mac-helper
+apps/desktop/win-helper/bin/
+apps/desktop/win-helper/obj/
+apps/desktop/win-app/bin/
+apps/desktop/win-app/obj/
+*.exe
+*.dll
+*.pdb
+*.ico
+*.zip
+*.apk
+*.aab
+*.keystore
+*.jks
+*.jar
+.gradle/
+apps/android/android/gradle/wrapper/gradle-wrapper.jar
+apps/android/android/app/src/main/assets/public/
+apps/android/android/local.properties
+google-services.json
 refs/ui-inspiration/prototypes/icons/
 refs/ui-inspiration/prototypes/*-assets/
 apps/mobile-web/public/*/
@@ -51,6 +72,7 @@ apps/ios/ios/App/LocalSigning.xcconfig
 
 .playwright-cli/
 output/playwright/
+video-studio/
 *.mobileprovision
 *.p12
 *.p8

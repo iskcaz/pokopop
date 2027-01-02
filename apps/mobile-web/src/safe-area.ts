@@ -20,10 +20,11 @@ export function createSafeAreaReader() {
     const platform = capacitor?.getPlatform?.();
     const ios = platform === 'ios' ||
       (platform === undefined && (capacitor?.isNativePlatform?.() ?? native !== undefined));
-    const top = Math.max(positive(parseFloat(paddingTop)), ios ? positive(native?.top) : 0);
-    const bottom = Math.max(positive(parseFloat(paddingBottom)), ios ? positive(native?.bottom) : 0);
+    const useInsets = ios || platform === 'android';
+    const top = Math.max(positive(parseFloat(paddingTop)), useInsets ? positive(native?.top) : 0);
+    const bottom = Math.max(positive(parseFloat(paddingBottom)), useInsets ? positive(native?.bottom) : 0);
 
-    // Zero is legitimate after rotation and in ordinary browser windows.
+    // Only WKWebView needs a sticky portrait fallback. Android bars may actually disappear.
     if (!ios || !portrait) return { top, bottom };
     if (top) knownSafeTop = top;
     if (bottom) knownSafeBottom = bottom;

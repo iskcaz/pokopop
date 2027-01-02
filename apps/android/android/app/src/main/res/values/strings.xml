@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">PokoPop</string>
+    <string name="scan_prompt">将电脑上的 PokoPop 二维码放入框内</string>
+    <string name="scan_cancel">取消</string>
+    <string name="title_activity_main">PokoPop</string>
+    <string name="package_name">com.example.pokopop</string>
+    <string name="custom_url_scheme">com.example.pokopop</string>
+</resources>

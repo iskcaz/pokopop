@@ -17,6 +17,7 @@ import {
   guessDeviceName,
   loadSecurePairing,
   normalizeLanPairing,
+  parseLanDiscoveryUri,
   saveSecurePairing,
   triggerSuccessHaptic,
   type LanHost,
@@ -384,7 +385,29 @@ export default function App() {
         return;
       }
       if (result.value) {
-        submitLink(result.value, "这不是有效的 PokoPop 配对二维码");
+        const direct = parseLanDiscoveryUri(result.value);
+        if (direct) {
+          if (!nativePairing.startLanPairingDirect) {
+            setError("当前版本不支持局域网直连，请粘贴电脑端配对链接");
+            return;
+          }
+          setConnectingHostId("direct:" + direct.hostId);
+          try {
+            const ticket = await nativePairing.startLanPairingDirect({
+              ...direct,
+              deviceId: getOrCreateDeviceId(),
+              deviceName: guessDeviceName(),
+            });
+            if (pairActiveRef.current) setLanSession(ticket);
+            else void nativePairing.cancelLanPairing({ requestId: ticket.requestId }).catch(() => {});
+          } catch (err) {
+            setError(extractPluginError(err, "无法连接这台电脑，请检查同一 Wi-Fi 后重试"));
+          } finally {
+            setConnectingHostId(null);
+          }
+        } else {
+          submitLink(result.value, "这不是有效的 PokoPop 配对二维码");
+        }
       }
     } catch (err) {
       setError(extractPluginError(err, "暂时无法打开相机，请稍后再试"));

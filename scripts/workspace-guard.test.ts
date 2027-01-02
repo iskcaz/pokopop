@@ -76,6 +76,56 @@ describe("workspace structure & architecture guards", () => {
     expect(read("README_en.md")).toContain("AI-girl living-room interaction mode");
   });
 
+  it("keeps Android bridge privacy, backup, safe area, and build-time plugin boundaries", () => {
+    const manifest = read("apps/android/android/app/src/main/AndroidManifest.xml");
+    expect(manifest).toMatch(/android:allowBackup="false"/);
+    expect(manifest).toContain('android:networkSecurityConfig="@xml/network_security_config"');
+    expect(manifest).toMatch(/<activity[^>]+android:name=".QrScannerActivity"[^>]+android:exported="false"/);
+    const config = JSON.parse(read("apps/android/capacitor.config.json"));
+    expect(config.android.loggingBehavior).toBe("none");
+
+    const main = read("apps/android/android/app/src/main/java/com/example/pokopop/MainActivity.java");
+    const pairing = main.indexOf("registerPlugin(PokeDeckPairingPlugin.class)");
+    const voice = main.indexOf("registerPlugin(PokeDeckVoicePlugin.class)");
+    const superCall = main.indexOf("super.onCreate(savedInstanceState)");
+    expect(pairing).toBeGreaterThan(-1);
+    expect(voice).toBeGreaterThan(-1);
+    expect(superCall).toBeGreaterThan(Math.max(pairing, voice));
+    expect(main).toContain("WindowInsetsCompat.Type.systemBars()");
+    expect(main).toContain("WindowInsetsCompat.Type.displayCutout()");
+    expect(main).toContain("window.__POKEDECK_SAFE_AREA__");
+    expect(main).toContain("pokedeck:safearea");
+
+    for (const file of ["apps/android/android/build.gradle", "apps/android/android/app/build.gradle",
+      "apps/android/package.json"]) {
+      expect(read(file), file).not.toMatch(/com.google.gms|play-services|mlkit/i);
+    }
+    expect(read("apps/android/android/app/build.gradle")).toContain("'com.google.zxing:core:3.5.3'");
+    expect(read("apps/android/android/app/src/main/java/com/example/pokopop/PokeDeckPairingPlugin.java"))
+      .toMatch(/@CapacitorPlugin\(\s*name = "PokeDeckPairing"/);
+    expect(read("apps/android/android/app/src/main/java/com/example/pokopop/PokeDeckVoicePlugin.java"))
+      .toMatch(/@CapacitorPlugin\(\s*name = "PokeDeckVoice"/);
+    expect(read("apps/android/android/app/proguard-rules.pro")).toContain("-keep class com.example.pokopop.**");
+    expect(read(".gitignore")).toContain("apps/android/android/gradle/wrapper/gradle-wrapper.jar");
+  });
+
+  it("keeps Windows text injection behind the target allow-list, Win+V blocking, and default refusal", () => {
+    const helper = read("apps/desktop/win-helper/WindowAutomation.cs");
+    expect(helper).toContain("AllowedImage(Pid) == Image");
+    expect(helper).not.toMatch(/chrome.exe|msedge.exe|firefox.exe/i);
+    const clipboard = read("apps/desktop/win-helper/ClipboardGuard.cs");
+    expect(clipboard).toContain("ExcludeClipboardContentFromMonitorProcessing");
+    expect(clipboard).toContain("CanIncludeInClipboardHistory");
+    expect(clipboard).toContain("CanUploadToCloudClipboard");
+    const pairing = read("apps/desktop/win-app/PairingPromptForm.cs");
+    expect(pairing).toContain("AcceptButton = CancelButton = reject;");
+    expect(pairing).toContain("ActiveControl = reject;");
+    expect(read("apps/desktop/win-app/MainForm.cs")).toContain("if (prompt == dialog && !exiting && available) bridge.PairingReply(id, dialog.Allowed)");
+    const helperPairing = read("apps/desktop/win-helper/PairingDialog.cs");
+    expect(helperPairing).toContain("form.AcceptButton = reject;");
+    expect(helperPairing).toContain("form.CancelButton = reject;");
+  });
+
   it("uses an App Store compatible permissive open-source license (MIT/Apache-2.0)", () => {
     const pkg = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8")) as {
       license?: string;
@@ -282,5 +332,30 @@ describe("workspace structure & architecture guards", () => {
     expect(deck).toMatch(/drawSummaries\(fx,people,summaryAgents,\{[^}]*bottom:layout\.roomFloor/);
     expect(deck.indexOf("drawVoice(fx,")).toBeGreaterThan(deck.indexOf("drawSummaries(fx,"));
     expect(deck).not.toMatch(/layout\.room(Floor|Scale|Offset)\s*[-+*/]?=[^=]/);
+  });
+
+  it("enforces Android/Windows security, signing and real-world clipboard/focus guards", () => {
+    const ci = read(".github/workflows/ci.yml");
+    const release = read(".github/workflows/release-installers.yml");
+    expect(ci).toContain("sdkmanager --licenses");
+    expect(release).toContain("sdkmanager --licenses");
+    expect(release).toContain("ANDROID_KEYSTORE_BASE64");
+    expect(release).toContain("PokoPop-android-preview-debug.apk");
+    expect(release).not.toContain("app-debug.apk dist-release/android/PokoPop-android.apk");
+
+    const winProgram = read("apps/desktop/win-helper/Program.cs");
+    const winClip = read("apps/desktop/win-helper/ClipboardGuard.cs");
+    expect(winProgram).toContain("window.Focus()");
+    expect(winClip).toContain("IsSkippableWrapperFormat");
+    expect(winClip).toContain("ExcludeClipboardContentFromMonitorProcessing");
+    expect(winClip).toContain("CanIncludeInClipboardHistory");
+
+    const manifest = read("apps/android/android/app/src/main/AndroidManifest.xml");
+    const mainActivity = read("apps/android/android/app/src/main/java/com/example/pokopop/MainActivity.java");
+    expect(manifest).toContain('android:allowBackup="false"');
+    expect(mainActivity.indexOf("registerPlugin(PokeDeckPairingPlugin.class)")).toBeLessThan(
+      mainActivity.indexOf("super.onCreate(savedInstanceState)"),
+    );
+    expect(mainActivity).toContain("__POKEDECK_SAFE_AREA__");
   });
 });

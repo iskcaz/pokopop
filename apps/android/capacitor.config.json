@@ -1,0 +1,13 @@
+{
+  "appId": "com.example.pokopop",
+  "appName": "PokoPop",
+  "webDir": "../mobile-web/dist",
+  "server": {
+    "androidScheme": "http"
+  },
+  "android": {
+    "backgroundColor": "#f7d299",
+    "allowMixedContent": false,
+    "loggingBehavior": "none"
+  }
+}

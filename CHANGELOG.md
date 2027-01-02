@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.2.0
+
+Cross-platform Android APK & Windows desktop installer release (same-Wi-Fi direct pairing + zero-config installers).
+
+- **Android native app (`PokoPop-android.apk`)**: Capacitor 9 pure-Java Android client (Android 8.0+, zero Google Play Services) with NsdManager same-Wi-Fi discovery, built-in CameraX + ZXing offline QR scanner, P-256 ECDH 6-digit SAS confirmation, hardware-backed AndroidKeyStore credential encryption (`allowBackup="false"`), edge-to-edge safe-area insets, and 16 kHz AAC voice recording for computer ASR.
+- **Windows desktop app & installer (`PokoPop-Setup-x64.exe` + `PokoPop-win-x64-portable.zip`)**: self-contained Windows 10/11 system tray app and zero-screen-capture UI Automation helper bundling verified Node.js 24 (`win-x64`), zero-dependency mDNS responder, zero-secret LAN discovery QR code, clipboard history exclusion (`Win+V` protection) with lossless restore, and per-user Inno Setup installer.
+- **Cross-platform protocol & CI**: added `android_app` client type, Android Capacitor `localhost` origin support, Windows AI app & insert-only terminal whitelist, and automated GitHub Actions workflows for multi-OS CI and installer releases.
+
 ## v0.1.1
 
 Full AI-girl living-room interaction mode and dual-license public artwork release.

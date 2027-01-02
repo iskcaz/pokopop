@@ -66,7 +66,7 @@ function withDatabase<T>(path: string, query: (db: DatabaseSync) => T): T {
 
 // Never load an entire conversation. Drop the first fragment if the read began mid-record.
 function tailLines(path: string, limit = 8192): string[] {
-  const fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK);
+  const fd = openSync(path, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0));
   try {
     const file = fstatSync(fd);
     if (!file.isFile()) return [];
@@ -303,11 +303,12 @@ export function detectDesktopState(
 ): LocalDesktopState | undefined {
   try {
     let result: { status: TaskStatus; summary?: string } | undefined;
-    if (bundleId === "com.openai.codex" || appName === "Codex" || appName === "ChatGPT") {
+    if (bundleId === "com.openai.codex" || bundleId === "win:codex.exe" || bundleId === "win:chatgpt.exe"
+      || appName === "Codex" || appName === "ChatGPT") {
       result = codexStatus(homeDir, now);
-    } else if (bundleId === "com.google.antigravity") {
+    } else if (bundleId === "com.google.antigravity" || bundleId === "win:antigravity.exe") {
       result = antigravityStatus(homeDir, now, !windowTitles?.length && observedStatus === undefined);
-    } else if (bundleId === "com.tencent.workbuddy.mac") {
+    } else if (bundleId === "com.tencent.workbuddy.mac" || bundleId === "win:workbuddy.exe") {
       result = workBuddyStatus(homeDir, now);
     }
     return result && {

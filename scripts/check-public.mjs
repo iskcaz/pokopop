@@ -30,7 +30,9 @@ const PUBLIC_MEDIA_GIFS = new Set(["docs/media/demo-slingshot.gif", "docs/media/
 const isThemeFile = (file) => file.startsWith(THEME_DIR);
 const isAllowedThemeFile = (file) => THEME_FILES.has(file);
 const isAllowedMediaGif = (file) => PUBLIC_MEDIA_GIFS.has(file);
-const blocked = /(^|\/)(?:refs|node_modules|dist(?:-demo)?|DerivedData|xcuserdata|local-theme|[^/]*-assets|\.env(?:\..*)?|LocalSigning\.xcconfig|\.vpad)(\/|$)|^(?:STATE\.md|docs\/(?:briefs|tasks)\/)|\.(?:pem|p8|p12|mobileprovision|ipa|log|sqlite|onnx|jsonl)$/i;
+const blocked = /(^|\/)(?:refs|node_modules|dist(?:-demo)?|dist-release|build|\.gradle|\.cache|DerivedData|xcuserdata|local-theme|[^/]*-assets|\.env(?:\..*)?|LocalSigning\.xcconfig|\.vpad|(?:win-helper|win-app)\/(?:bin|obj))(\/|$)|^(?:STATE\.md|docs\/(?:briefs|tasks)\/)|\.(?:pem|p8|p12|mobileprovision|ipa|log|sqlite|onnx|jsonl|exe|dll|pdb|ico|zip|apk|aab|aar|dex|class|jar|keystore|jks)$/i;
+// Cover forced additions too, including the wrapper restored locally by build-android.
+const privateAndroid = /^apps\/android\/android\/(?:local\.properties$|(?:app\/)?google-services\.json$|gradle\/wrapper\/gradle-wrapper\.jar$|capacitor-cordova-android-plugins\/|app\/src\/main\/assets\/)/i;
 const rules = [
   ["home path", /\/(?:Users|home)\/[\w.-]+\//],
   ["personal domain", /\b[\w.-]+\.xyz\b/i],
@@ -61,7 +63,8 @@ const entries = [
 for (const { mode, hash, stage, file, tracked } of entries) {
   const allowedTheme = isAllowedThemeFile(file);
   if (isThemeFile(file) && !allowedTheme) reject("unexpected public theme file");
-  if ((blocked.test(file) && !allowedTheme) || (/[.]webp$/i.test(file) && !allowedTheme) || stage !== "0" || !["100644", "100755", "120000"].includes(mode)) {
+  if (privateAndroid.test(file)) reject("private Android build or local file");
+  if (privateAndroid.test(file) || (blocked.test(file) && !allowedTheme) || (/[.]webp$/i.test(file) && !allowedTheme) || stage !== "0" || !["100644", "100755", "120000"].includes(mode)) {
     reject("forbidden path or mode");
     continue;
   }
@@ -73,6 +76,8 @@ for (const { mode, hash, stage, file, tracked } of entries) {
   const text = file + "\n" + body;
   for (const [rule, pattern] of rules) if (pattern.test(text)) reject(rule);
   for (const [ip] of text.matchAll(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g)) {
+    // RFC 6762 link-local multicast is a protocol constant, not a deployment address.
+    if (/^apps\/desktop\/src\/mdns(?:\.test)?\.ts$/.test(file) && /^224\.0\.0\.251$/.test(ip)) continue;
     // Permit loopback, unspecified, private and documentation networks used by tests.
     if (!/^(?:0\.0\.0\.0$|127\.|10\.|172\.(?:1[6-9]|2\d|3[01])\.|192\.168\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)/.test(ip)) reject("public IPv4");
   }

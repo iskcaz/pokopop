@@ -176,6 +176,28 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/node@24.19.5)(lightningcss@1.33.0)
 
+  apps/android:
+    dependencies:
+      '@capacitor/android':
+        specifier: ^9.2.1
+        version: 9.2.1(@capacitor/core@9.2.1)
+      '@capacitor/core':
+        specifier: ^9.2.1
+        version: 9.2.1
+      '@capacitor/haptics':
+        specifier: ^9.0.0
+        version: 9.0.0(@capacitor/core@9.2.1)
+      '@capacitor/status-bar':
+        specifier: ^9.0.0
+        version: 9.0.3(@capacitor/core@9.2.1)
+      '@capgo/capacitor-speech-recognition':
+        specifier: ^9.0.1
+        version: 9.0.1(@capacitor/core@9.2.1)
+    devDependencies:
+      '@capacitor/cli':
+        specifier: ^9.2.1
+        version: 9.2.1
+
   apps/desktop:
     dependencies:
       '@vpad/protocol':
@@ -265,6 +287,11 @@ importers:
         version: 3.25.76
 
 packages:
+
+  '@capacitor/android@9.2.1':
+    resolution: {integrity: sha512-6U/jg0N04i8FUIYlUOOp6020K4jQm5d57Vv+cq45bdNlMtQ9EbtXBJ2Jt3N+FKMnujU85z1zvo5OReLCApoXmQ==}
+    peerDependencies:
+      '@capacitor/core': ^9.2.0
 
   '@capacitor/cli@9.2.1':
     resolution: {integrity: sha512-A/8/TcO5Syp3YIwsAat1/dpyokXT15We46xcNvgSaiEQzAFdkwh/kMIRAIsn2NfKUyDYlXcG+jjyOpKBJQI5hw==}
@@ -1567,6 +1594,10 @@ packages:
     resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
 
 snapshots:
+
+  '@capacitor/android@9.2.1(@capacitor/core@9.2.1)':
+    dependencies:
+      '@capacitor/core': 9.2.1
 
   '@capacitor/cli@9.2.1':
     dependencies:

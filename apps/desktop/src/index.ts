@@ -51,6 +51,7 @@ interface DesktopTransport {
 }
 
 export interface DesktopCoreOptions {
+  onPairingLockChange?: (locked: boolean) => void;
   getRuntimeState?: () => DesktopRuntimeState;
   hostId?: string;
   hostName?: string;
@@ -64,13 +65,17 @@ export interface DesktopCoreOptions {
 interface ResolvedTargetRecord {
   appName: string;
   bundleId?: string;
+  pid?: number;
   windowTitle?: string;
   sessionTitle?: string;
   windowIndex?: number;
 }
 
-function stableWindowTaskId(bundleId: string, appName: string, windowTitle: string, occurrence = 0): string {
-  const key = `${bundleId || appName}::${windowTitle}::${occurrence}`;
+function stableWindowTaskId(bundleId: string, appName: string, windowTitle: string, occurrence = 0, pid?: number): string {
+  // Only Windows needs the process identity to distinguish equal window
+  // titles in separate processes. Keep previously issued macOS IDs stable.
+  const identity = bundleId.startsWith("win:") && pid !== undefined ? `${bundleId}::${pid}` : bundleId || appName;
+  const key = `${identity}::${windowTitle}::${occurrence}`;
   const digest = createHash("sha256").update(key).digest("hex").slice(0, 12);
   return `win:${bundleId || appName}:${digest}`;
 }
@@ -84,12 +89,13 @@ function clipTitle(value: string): string {
 const unobserved = { status: "idle", statusSource: "unknown" } as const;
 
 function isCodexApp(win: Pick<RunningAppWindow, "appName" | "bundleId">): boolean {
-  return win.bundleId === "com.openai.codex" || win.appName === "Codex" || win.appName === "ChatGPT";
+  return win.bundleId === "com.openai.codex" || win.bundleId === "win:codex.exe" || win.bundleId === "win:chatgpt.exe"
+    || win.appName === "Codex" || win.appName === "ChatGPT";
 }
 
 function activeTaskState(win: RunningAppWindow, options?: DesktopStateOptions) {
   const local = detectDesktopState(win, options);
-  const hasBackgroundWork = isCodexApp(win) || win.bundleId === "com.google.antigravity";
+  const hasBackgroundWork = isCodexApp(win) || win.bundleId === "com.google.antigravity" || win.bundleId === "win:antigravity.exe";
   if (win.observedStatus !== undefined) {
     if (win.observedStatus === "idle" && hasBackgroundWork) {
       // Background CLI turns and delegated Antigravity work can outlive the visible stop button.
@@ -146,7 +152,7 @@ export class DesktopCore {
     this.trust = new DeviceTrustStore(options.trustStorePath);
     this.injector = options.injector ?? new MockDesktopInjector();
     this.hostId = options.hostId ?? "host-local";
-    this.hostName = options.hostName ?? "PokoPop Mac";
+    this.hostName = options.hostName ?? (process.platform === "win32" ? "PokoPop Windows" : "PokoPop Mac");
   }
 
   async pairing(pageBase?: string, relayUrl?: string) {
@@ -207,6 +213,7 @@ export class DesktopCore {
 
   setPairingLocked(locked: boolean): void {
     if (this.pairingLocked === locked) return;
+    this.options.onPairingLockChange?.(locked);
     this.pairingLocked = locked;
     this.options.getRuntimeState?.().onPairingLockChange?.(locked);
   }
@@ -330,6 +337,7 @@ export class DesktopCore {
             target: {
               appName: win.appName,
               ...(win.bundleId ? { bundleId: win.bundleId } : {}),
+              ...(win.pid !== undefined ? { pid: win.pid } : {}),
               ...(primaryWindowTitle ? { windowTitle: primaryWindowTitle } : {}),
             },
           });
@@ -339,7 +347,7 @@ export class DesktopCore {
           if (!rawSession.trim()) continue;
           const occ = sessionCounts.get(rawSession) ?? 0;
           sessionCounts.set(rawSession, occ + 1);
-          const taskId = stableWindowTaskId(win.bundleId, win.appName, `session::${rawSession}`, occ);
+          const taskId = stableWindowTaskId(win.bundleId, win.appName, `session::${rawSession}`, occ, win.pid);
           const display = occ === 0 ? clipTitle(rawSession) : `${clipTitle(rawSession)} (#${occ + 1})`;
           candidates.push({
             task: {
@@ -356,13 +364,14 @@ export class DesktopCore {
             target: {
               appName: win.appName,
               ...(win.bundleId ? { bundleId: win.bundleId } : {}),
+              ...(win.pid !== undefined ? { pid: win.pid } : {}),
               ...(primaryWindowTitle ? { windowTitle: primaryWindowTitle } : {}),
               sessionTitle: rawSession,
             },
           });
         }
       } else if (win.windowTitles.length === 0) {
-        const taskId = stableWindowTaskId(win.bundleId, win.appName, "", 0);
+        const taskId = stableWindowTaskId(win.bundleId, win.appName, "", 0, win.pid);
         candidates.push({
           task: {
             taskId,
@@ -377,6 +386,7 @@ export class DesktopCore {
           target: {
             appName: win.appName,
             ...(win.bundleId ? { bundleId: win.bundleId } : {}),
+            ...(win.pid !== undefined ? { pid: win.pid } : {}),
           },
         });
       } else {
@@ -385,7 +395,7 @@ export class DesktopCore {
           if (!rawTitle.trim()) continue;
           const occ = titleCounts.get(rawTitle) ?? 0;
           titleCounts.set(rawTitle, occ + 1);
-          const taskId = stableWindowTaskId(win.bundleId, win.appName, rawTitle, occ);
+          const taskId = stableWindowTaskId(win.bundleId, win.appName, rawTitle, occ, win.pid);
           const display = occ === 0 ? clipTitle(rawTitle) : `${clipTitle(rawTitle)} (#${occ + 1})`;
           candidates.push({
             task: {
@@ -402,6 +412,7 @@ export class DesktopCore {
             target: {
               appName: win.appName,
               ...(win.bundleId ? { bundleId: win.bundleId } : {}),
+              ...(win.pid !== undefined ? { pid: win.pid } : {}),
               windowTitle: rawTitle,
               windowIndex: occ,
             },
@@ -567,6 +578,7 @@ export class DesktopCore {
           await this.injector.focusWindow({
             appName: target.appName,
             ...(target.bundleId ? { bundleId: target.bundleId } : {}),
+            ...(target.pid !== undefined ? { pid: target.pid } : {}),
             ...(target.windowTitle ? { windowTitle: target.windowTitle } : {}),
             ...(target.sessionTitle ? { sessionTitle: target.sessionTitle } : {}),
           });
@@ -604,6 +616,7 @@ export class DesktopCore {
         const result = await this.injector.inject({
           appName: target.appName,
           ...(target.bundleId ? { bundleId: target.bundleId } : {}),
+          ...(target.pid !== undefined ? { pid: target.pid } : {}),
           ...(target.windowTitle ? { windowTitle: target.windowTitle } : {}),
           ...(target.sessionTitle ? { sessionTitle: target.sessionTitle } : {}),
           text: message.text,
@@ -651,6 +664,7 @@ export class DesktopCore {
         const result = await this.injector.sendAction({
           appName: target.appName,
           ...(target.bundleId ? { bundleId: target.bundleId } : {}),
+          ...(target.pid !== undefined ? { pid: target.pid } : {}),
           ...(target.windowTitle ? { windowTitle: target.windowTitle } : {}),
           ...(target.sessionTitle ? { sessionTitle: target.sessionTitle } : {}),
           action: message.action,

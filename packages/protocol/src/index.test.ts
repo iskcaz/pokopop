@@ -3,6 +3,7 @@ import {
   adminRequestSchema,
   adminResponseSchema,
   trustedDeviceInfoSchema,
+  deviceClientTypeSchema,
   hostHealthSchema,
   relayJoinSchema,
   agentTaskSchema,
@@ -174,6 +175,10 @@ describe("protocol schemas, capacity & E2EE", () => {
 });
 
 describe("device management protocol", () => {
+  it("accepts Android app client type alongside iOS and rejects unknown types", () => {
+    expect(deviceClientTypeSchema.parse("android_app")).toBe("android_app");
+    expect(deviceClientTypeSchema.safeParse("android").success).toBe(false);
+  });
   const device = { deviceId: "d", deviceName: "iPhone", role: "admin", clientType: "ios_app", trustedAt: 1, isCurrent: true };
   const health = {
     helperReady: true, accessibilityGranted: null, localAsrReady: false, lanDirectReady: true,

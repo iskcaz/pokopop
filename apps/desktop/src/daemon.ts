@@ -24,6 +24,7 @@ export interface DesktopDaemonHandle {
   ready: Promise<void>;
   getMobileCount(): number;
   isConnected(): boolean;
+  canEnroll(): boolean;
   disconnectDevice(deviceId: string): void;
   setPairingLocked(locked: boolean): void;
   isPairingLocked(): boolean;
@@ -320,6 +321,7 @@ export function startDesktopDaemon(options: DesktopDaemonOptions): DesktopDaemon
   return {
     ready,
     isConnected,
+    canEnroll,
     getMobileCount,
     disconnectDevice,
     isPairingLocked: () => core.isPairingLocked(),

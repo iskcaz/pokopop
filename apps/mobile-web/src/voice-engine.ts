@@ -5,11 +5,21 @@ export type LocalModelVariant = "small" | "turbo";
 
 export interface LocalModelStatus {
   ok?: boolean;
+  supported?: boolean;
   state: "idle" | "downloading" | "loading" | "ready" | "error";
   variant: LocalModelVariant;
   progress: number;
   downloadedVariants: LocalModelVariant[];
   activeVariant: LocalModelVariant;
+}
+
+export const voiceEngineOptions = (nativeAvailable: boolean, modelSupported = true) =>
+  nativeAvailable && modelSupported
+    ? [{ value: "system", label: "系统自带" }, { value: "ios_local", label: "手机离线" }, { value: "mac_local", label: "电脑算力" }]
+    : [{ value: "system", label: "系统自带" }, { value: "mac_local", label: "电脑算力" }];
+
+export function availableVoiceEngines(nativeAvailable: boolean, status?: LocalModelStatus) {
+  return voiceEngineOptions(nativeAvailable, status?.supported !== false);
 }
 
 export interface NativeVoiceRecordingStopResult {

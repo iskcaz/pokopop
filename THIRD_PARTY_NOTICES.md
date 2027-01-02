@@ -28,3 +28,7 @@ The agreement covers the underlying weights and derivatives including INT8 conve
 ## Other runtime dependencies
 
 The client uses [React and React DOM](https://github.com/facebook/react/blob/main/LICENSE) and [Capacitor and its core plugins](https://github.com/ionic-team/capacitor/blob/main/LICENSE). The protocol and services use [Zod](https://github.com/colinhacks/zod/blob/main/LICENSE), [ws](https://github.com/websockets/ws/blob/master/LICENSE) and [node-qrcode](https://github.com/soldair/node-qrcode/blob/master/LICENSE). Keep the applicable licenses and copyright notices with built distributions. Product names identify compatible applications. Their owners retain their marks.
+
+## Android scanner
+
+The Android APK uses [AndroidX CameraX 1.4.2](https://developer.android.com/jetpack/androidx/releases/camera) and [ZXing Core 3.5.3](https://github.com/zxing/zxing), both Apache-2.0 licensed. ZXing decoding runs locally through CameraX without Google Play Services or ML Kit. Retain the corresponding license notices with redistributed binaries.

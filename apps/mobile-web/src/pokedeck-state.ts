@@ -1,5 +1,9 @@
 import type { AgentTask } from '@vpad/protocol';
 
+export function trustedDeviceDisplayName(deviceName:string|undefined,clientType:string){
+  return deviceName||(clientType==='ios_app'?'iPhone App':clientType==='android_app'?'Android App':clientType==='web'?'网页端':'已配对设备');
+}
+
 const looks = new Map<string,number>([
   ['antigravity',0],['gemini',0],['chatgpt',1],['codex',1],['claude',2],['deepseek',3],
   ['doubao',4],['豆包',4],['workbuddy',5],['grok',6],['kimi',7],['qwen',8],['通义千问',8],

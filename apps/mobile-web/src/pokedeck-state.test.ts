@@ -2,10 +2,15 @@ import { describe,it,expect } from 'vitest';
 import type { AgentTask } from '@vpad/protocol';
 import {
   actionFor,aliasStore,brandBadge,clearsDraft,messageTargets,partitionAgents,pickPendingApproval,profile,resolveAgentStatus,resolveDropZone,seats,successor,
-  deskState,deskDozing,DESK_NAP_SECONDS,leaveDesk,restTask,sentToDesk,settleAgent,takeSeat
+  deskState,deskDozing,DESK_NAP_SECONDS,leaveDesk,restTask,sentToDesk,settleAgent,takeSeat,trustedDeviceDisplayName
 } from './pokedeck-state.js';
 
 describe('PokoPop',()=>{
+  it('uses platform-specific fallback labels for trusted devices',()=>{
+    expect(trustedDeviceDisplayName(undefined,'android_app')).toBe('Android App');
+    expect(trustedDeviceDisplayName(undefined,'ios_app')).toBe('iPhone App');
+    expect(trustedDeviceDisplayName('Pixel 9','android_app')).toBe('Pixel 9');
+  });
   it('keeps exact brand identities across shared portraits and unknown applications',()=>{
     const names=['ChatGPT','Codex','Gemini','Antigravity','iTerm2','Terminal','终端','Unknown'];
     expect(new Set(names.map(n=>profile(n).brand)).size).toBe(names.length);

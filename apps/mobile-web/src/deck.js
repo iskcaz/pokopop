@@ -1,12 +1,12 @@
 import { deckAudio } from './deck-audio.js';
 import {
  profile, brandBadge, seats, aliasStore, successor, messageTargets, partitionAgents, pickPendingApproval, resolveDropZone,
- deskState, takeSeat, leaveDesk, sentToDesk, resolveAgentStatus, settleAgent, deskDozing, restTask
+ deskState, takeSeat, leaveDesk, sentToDesk, resolveAgentStatus, settleAgent, deskDozing, restTask, trustedDeviceDisplayName
 } from './pokedeck-state.js';
 import { bindSleepDrag } from './sleep-drag.js';
 import { bindDictation } from './dictation.js';
 import { VoiceFeedback, drawVoice } from './voice-feedback.js';
-import { getNativeVoicePlugin } from './voice-engine.js';
+import { availableVoiceEngines, getNativeVoicePlugin } from './voice-engine.js';
 import { roomToys, trajectory } from './room-toys.js';
 import { createSafeAreaReader, watchSafeArea } from './safe-area.js';
 import { stageLayout, residentScale, syncToyTray, foldFrame, drawFold, pullState, draftBuffer } from './dock.js';
@@ -155,16 +155,17 @@ let decor=valid(saved.decor,3)?saved.decor:0;
 let minimal=hasArt?saved.minimal===true:true,ball=saved.ball===true,dark=saved.dark===true,sound=saved.sound!==false,haptics=saved.haptics!==false;
 let wild=saved.toyBounce==='wild';
 const nativeVoice=getNativeVoicePlugin();
+const androidApp=window.Capacitor?.getPlatform?.()==='android';
 const voiceStyles=['auto','native','island'];
 let voiceStyle=voiceStyles.includes(saved.voiceStyle)?saved.voiceStyle:'auto';
 const summaryAgents=new Set(Array.isArray(saved.summaryAgents)?saved.summaryAgents.filter(s=>typeof s==='string'):[]);
 let voiceEngine=['system','ios_local','mac_local'].includes(saved.voiceEngine)?saved.voiceEngine:'system';
-if(voiceEngine==='ios_local'&&!nativeVoice)voiceEngine='system';
+if(voiceEngine==='ios_local'&&(!nativeVoice||androidApp))voiceEngine='system';
 let localVariant=saved.localVariant==='turbo'?'turbo':'small';
 let voiceAutoSend=saved.voiceAutoSend===true;
 let macAsrReady=false,macAsrEngine='',transcribing=false;
 let transportMode='',hostCaps={},managedDevices=null,devicesOpen=false,devicesBusy=false,canManageDevices=null;
-let localModel={state:'idle',variant:localVariant,progress:0,downloadedVariants:[],activeVariant:localVariant};
+let localModel={state:'idle',variant:localVariant,progress:0,downloadedVariants:[],activeVariant:localVariant,...(androidApp?{supported:false}:{})};
 let localModelSub=null,audioLevelSub=null;
 const voiceFx=new VoiceFeedback();
 const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -1041,6 +1042,7 @@ if(nativeVoice){
  const syncModel=st=>{
   if(!st)return;
   localModel=st;
+  if(st.supported===false&&voiceEngine==='ios_local'){voiceEngine='system';save()}
   if(st.activeVariant==='small'||st.activeVariant==='turbo')localVariant=st.activeVariant;
   if(!$('shade').hidden&&tab===1&&editKind==null)render(1,true)
  };
@@ -1169,8 +1171,10 @@ function render(i,keep=false){
    voiceStyle=voiceStyles[j];haptic('tap')
   });
   {
-   const engines=nativeVoice?['system','ios_local','mac_local']:['system','mac_local'];
-   const engineLabels=nativeVoice?['系统自带','手机离线','电脑算力']:['系统自带','电脑算力'];
+   const engineOptions=availableVoiceEngines(!!nativeVoice,localModel);
+   const engines=engineOptions.map(option=>option.value);
+   if(!engines.includes(voiceEngine))voiceEngine='system';
+   const engineLabels=engineOptions.map(option=>option.label);
    segment(launch,'语音引擎','voiceEngine',engineLabels,Math.max(0,engines.indexOf(voiceEngine)),j=>{
     voiceEngine=engines[j];
     dictating.cancel();
@@ -1229,7 +1233,7 @@ function render(i,keep=false){
      del.className='model-btn danger';del.id='deleteLocalModel'
     }
    }else if(voiceEngine==='mac_local'){
-    const mr=row(launch,'Mac 算力');mr.className='row model-row';
+    const mr=row(launch,'电脑算力');mr.className='row model-row';
     const text=!live||!connected?'连接电脑后可用':macAsrReady?'已就绪 · 本地离线中文模型':'未安装（电脑运行 pnpm setup:mac-asr）';
     node(mr,'span',macAsrReady&&connected?'model-ok':'model-muted',text).id='macAsrStatus'
    }
@@ -1333,7 +1337,7 @@ function render(i,keep=false){
        for(const d of managedDevices){
         const dr=node(box,'div','managed-item');
         const meta=node(dr,'div','managed-meta');
-        const label=(d.deviceName||(d.clientType==='ios_app'?'iPhone App':d.clientType==='web'?'网页端':'已配对设备'))+(d.isCurrent?'（本机）':'');
+        const label=trustedDeviceDisplayName(d.deviceName,d.clientType)+(d.isCurrent?'（本机）':'');
         node(meta,'b','',label);
         const sub=(d.role==='admin'?'主控':'普通')+' · '+(d.revokedAt?'已撤销':'已信任')+' · '+d.deviceId.slice(0,8);
         node(meta,'small','',sub);

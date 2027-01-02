@@ -5,6 +5,15 @@ const ios = { getPlatform: () => 'ios' };
 const zero = { top: 0, bottom: 0 };
 const portraitInsets = { top: 59, bottom: 34 };
 
+it('uses Android insets per edge without carrying stale bars across rotation or into a browser', () => {
+  const android = { getPlatform: () => 'android' };
+  const read = createSafeAreaReader();
+  expect(read('0px', '20px', { top: 27, bottom: 16 }, android, true)).toEqual({ top: 27, bottom: 20 });
+  expect(read('12px', '0px', { top: 0, bottom: 8 }, android, false)).toEqual({ top: 12, bottom: 8 });
+  expect(read('0px', '0px', zero, android, true)).toEqual(zero);
+  expect(read('0px', '0px', portraitInsets, { getPlatform: () => 'web' }, true)).toEqual(zero);
+});
+
 describe('safe area on a resumed WKWebView', () => {
   it('keeps both edges positive across a zero frame and accepts later smaller valid values', () => {
     const read = createSafeAreaReader();

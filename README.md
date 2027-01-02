@@ -32,14 +32,24 @@
 
 底线也很简单：不做账号，不做订阅，不绑死任何一家输入法。电脑上你本来登着哪些 AI，就直接用哪些；手机上系统听写、第三方语音输入法或本地离线模型，随你挑。同 Wi-Fi 下核对 6 位数字就能零服务器直连，出门也可以接自己搭的端到端加密中继。
 
-**v0.1.1** 的桌面端支持 **macOS**，界面以中文为主。公开版打开即进入完整的 **AI 娘合租客厅互动模式**，包含 3 套日夜客厅、角色立绘和全套弹射道具；设置里可以一键切换到极简卡片模式。无需注册 PokoPop 账号，也不依赖官方服务器。
+**v0.2.0** 的桌面端已支持 **Windows（提供双击安装向导与免安装便携包）与 macOS**，手机端支持 **Android（提供直接可装 APK）、iOS（Xcode 自编译）与网页端**，界面以中文为主。公开版打开即进入完整的 **AI 娘合租客厅互动模式**，包含 3 套日夜客厅、角色立绘和全套弹射道具；设置里可以一键切换到极简卡片模式。无需注册 PokoPop 账号，也不依赖官方服务器。
+
+## 直接下载安装包（推荐：Windows + Android 零配置上手）
+
+前往 [GitHub Releases](https://github.com/iskcaz/pokopop/releases/latest) 直接下载：
+
+- **Windows 电脑**：下载 `PokoPop-Setup-x64.exe` 双击安装（或下载 `PokoPop-win-x64-portable.zip` 解压直接运行 `PokoPop.exe`），无需安装 Node.js 或任何开发工具。软件运行后驻留在右下角系统托盘，打开主面板即可看到连接状态与局域网配对二维码。
+- **Android 手机**：下载 `PokoPop-android.apk` 直接安装（不依赖 Google Play 服务，支持 Android 8.0 及以上）。
+- **两步连上（同一 Wi-Fi，零服务器）**：
+  1. 确保电脑和手机连在同一个 Wi-Fi，在手机 App 里点「附近电脑」选中电脑（若路由器屏蔽了局域网发现，直接点「扫一扫」扫电脑主面板上的无密钥局域网二维码）。
+  2. 核对两端显示的 **6 位数字** 完全一致后，在电脑确认框点「允许」即配对成功。后续出门跨网可在电脑面板设置里可选填入自建加密中继。
 
 ## 架构
 
 ```text
-Phone (Web / iOS Capacitor)
-  ├─ Same Wi-Fi Direct (6-digit SAS) ─▶ Mac Host (Node Daemon + Local ASR + mac-helper) ─▶ AI Agents
-  └─ Self-hosted E2EE Relay (ciphertext only) ─▶ Mac Host ─▶ AI Agents
+Phone (Android APK / iOS Capacitor / Web)
+  ├─ Same Wi-Fi Direct (6-digit SAS) ─▶ Desktop Host (Windows Tray App / Mac Daemon + Helper) ─▶ AI Agents
+  └─ Self-hosted E2EE Relay (ciphertext only) ─▶ Desktop Host ─▶ AI Agents
 ```
 
 第一条路径只在局域网内传输。中继路径转发加密后的消息和音频帧，但中继仍可见连接元数据。

@@ -1,0 +1,135 @@
+name: Release installers
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g pnpm@12.15.0
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK 37
+        shell: bash
+        run: |
+          set +o pipefail
+          yes | sdkmanager --licenses >/dev/null || true
+          set -o pipefail
+          PLATFORM_PKG=$(sdkmanager --list 2>/dev/null | awk '$1 ~ /^platforms;android-37(\.0)?$/ {print $1}' | head -n 1)
+          PLATFORM_PKG=${PLATFORM_PKG:-platforms;android-37.0}
+          echo "Installing $PLATFORM_PKG"
+          set +o pipefail
+          yes | sdkmanager "$PLATFORM_PKG" "build-tools;36.1.0"
+          set -o pipefail
+          ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/platforms/android-37*
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Restore Capacitor Gradle wrapper
+        run: node --input-type=module -e "import('./scripts/build-android.mjs').then(({ensureWrapper}) => ensureWrapper())"
+      - name: Build Android APK (release-signed when keystore secrets exist, else clearly labeled preview-debug)
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          POKOPOP_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          POKOPOP_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          POKOPOP_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && [ -n "${POKOPOP_ANDROID_KEYSTORE_PASSWORD:-}" ] \
+             && [ -n "${POKOPOP_ANDROID_KEY_ALIAS:-}" ] && [ -n "${POKOPOP_ANDROID_KEY_PASSWORD:-}" ]; then
+            KEYSTORE_PATH="$RUNNER_TEMP/pokopop-release.jks"
+            trap 'rm -f "$KEYSTORE_PATH"' EXIT
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            POKOPOP_ANDROID_KEYSTORE="$KEYSTORE_PATH" node scripts/build-android.mjs --release
+            mv dist-release/android/PokoPop-android-release.apk dist-release/android/PokoPop-android.apk
+          else
+            if [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then
+              echo "::warning::ANDROID_KEYSTORE_* secrets not configured; publishing preview-debug APK instead of stable-key release APK."
+            fi
+            node scripts/build-android.mjs
+            mv dist-release/android/PokoPop-android-debug.apk dist-release/android/PokoPop-android-preview-debug.apk
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PokoPop-android
+          path: dist-release/android/*.apk
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Download official Node runtime and checksum
+        shell: pwsh
+        run: |
+          $version = 'v24.21.0'
+          $base = "https://nodejs.org/dist/$version"
+          New-Item -ItemType Directory -Force .ci-node | Out-Null
+          Invoke-WebRequest "$base/node-$version-win-x64.zip" -OutFile .ci-node/node.zip
+          Invoke-WebRequest "$base/SHASUMS256.txt" -OutFile .ci-node/SHASUMS256.txt
+          Expand-Archive .ci-node/node.zip .ci-node/unpacked -Force
+          Copy-Item ".ci-node/unpacked/node-$version-win-x64/node.exe" .ci-node/node.exe
+      - run: npm install -g pnpm@12.15.0
+      - run: pnpm install --frozen-lockfile
+      - name: Build Windows installer and portable ZIP
+        shell: pwsh
+        run: |
+          $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' }
+          $nodeExe = (Resolve-Path .ci-node/node.exe).Path
+          $shasums = (Resolve-Path .ci-node/SHASUMS256.txt).Path
+          node scripts/build-windows.mjs --node-exe "$nodeExe" --shasums "$shasums" --iscc "$iscc"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PokoPop-windows
+          path: |
+            dist-release/windows/PokoPop-Setup-x64.exe
+            dist-release/windows/PokoPop-win-x64-portable.zip
+
+  publish:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+      - name: Flatten release assets
+        run: |
+          mkdir -p release-assets
+          cp release/PokoPop-android/*.apk release-assets/
+          cp release/PokoPop-windows/PokoPop-Setup-x64.exe release-assets/
+          cp release/PokoPop-windows/PokoPop-win-x64-portable.zip release-assets/
+      - name: Upload GitHub Release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+              gh release upload "$GITHUB_REF_NAME" release-assets/* --clobber
+            else
+              gh release create "$GITHUB_REF_NAME" release-assets/* --title "PokoPop $GITHUB_REF_NAME" --generate-notes
+            fi
+          else
+            tag="android-windows-${GITHUB_RUN_NUMBER}"
+            gh release create "$tag" release-assets/* --title "PokoPop $tag" --generate-notes
+          fi

@@ -7,9 +7,16 @@ import {
   getNativeVoicePlugin,
   MAX_AUDIO_BYTES,
   splitAudioBase64Chunks,
+  availableVoiceEngines,
 } from "./voice-engine.js";
 
 describe("voice-engine helpers", () => {
+  it("hides iPhone-only offline voice when native status says unsupported and keeps iOS default compatible", () => {
+    expect(availableVoiceEngines(true, {
+      supported: false, state: "idle", variant: "small", progress: 0, downloadedVariants: [], activeVariant: "small",
+    })).toEqual([{ value: "system", label: "系统自带" }, { value: "mac_local", label: "电脑算力" }]);
+    expect(availableVoiceEngines(true).map(option => option.value)).toEqual(["system", "ios_local", "mac_local"]);
+  });
   it("splits binary audio into valid padded base64 chunks under protocol bounds", () => {
     const raw = new Uint8Array(AUDIO_CHUNK_RAW_BYTES * 2 + 123);
     for (let i = 0; i < raw.length; i += 1) raw[i] = i & 0xff;

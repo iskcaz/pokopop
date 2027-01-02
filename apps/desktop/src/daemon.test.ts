@@ -110,6 +110,11 @@ describe("desktop daemon encrypted loop, per-device revoke, serialization & exac
     expect(injector.maxObservedConcurrency).toBe(1);
     expect(injector.last?.windowTitle).toBe("Window Beta");
 
+    expect(daemon.canEnroll()).toBe(true);
+    const expired = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 6 * 60_000);
+    try { expect(daemon.canEnroll()).toBe(false); }
+    finally { expired.mockRestore(); }
+
     // Revoke ONLY phone-1; phone-1 must get UNPAIRED while phone-2 continues to work!
     core.trust.revoke("phone-1");
     const send1Revoked = await encryptEnvelope(
@@ -148,6 +153,7 @@ describe("desktop daemon encrypted loop, per-device revoke, serialization & exac
     const injector = new MockDesktopInjector();
     injector.windows = [
       { appName: "终端", bundleId: "com.apple.Terminal", windowTitles: ["zsh - project"] },
+      { appName: "Windows Terminal", bundleId: "win:windowsterminal.exe", pid: 4242, windowTitles: ["PowerShell"] },
       { appName: "Antigravity", bundleId: "com.google.antigravity", windowTitles: ["vpad", "超".repeat(10_000)] },
       { appName: "Google Chrome", bundleId: "com.google.Chrome", windowTitles: ["Random Webpage"] },
     ];
@@ -184,6 +190,15 @@ describe("desktop daemon encrypted loop, per-device revoke, serialization & exac
     expect(termAck?.type === "delivery.ack" && termAck.ok).toBe(true);
     expect(injector.last?.autoSubmit).toBe(false);
     expect(injector.last?.bundleId).toBe("com.apple.Terminal");
+
+    // Windows terminals are in the host allow-list but remain insert-only by default.
+    const windowsTerminal = snap.agents.find((a) => a.agentBrand === "Windows Terminal")!.tasks[0]!;
+    const windowsAck = await core.handle(
+      { type: "task.send", messageId: "win-terminal-1", taskId: windowsTerminal.taskId, agentBrand: windowsTerminal.agentBrand, text: "Get-ChildItem", autoSubmit: true },
+      "phone-a",
+    );
+    expect(windowsAck?.type === "delivery.ack" && windowsAck.ok).toBe(true);
+    expect(injector.last).toMatchObject({ autoSubmit: false, pid: 4242, bundleId: "win:windowsterminal.exe" });
 
     // 3. Duplicate messageId returns cached ACK without re-injecting
     delete injector.last;

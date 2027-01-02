@@ -250,6 +250,14 @@ describe("desktop local state", () => {
     }
   });
 
+  it("uses the Windows image identity even when the display name is generic", () => {
+    writeLog(setupCodex(), event("approval_request"), 120_000);
+    for (const bundleId of ["win:codex.exe", "win:chatgpt.exe"]) {
+      expect(probe({ appName: "Desktop", bundleId })).toEqual({ status: "waiting", statusSource: "local_state" });
+    }
+    expect(probe({ appName: "Desktop", bundleId: "win:other.exe" })).toBeUndefined();
+  });
+
   it("falls back to seconds on mixed Codex schemas and preserves a complete event at the tail boundary", () => {
     const path = join(homeDir, "test.jsonl");
     withFixtureDb(join(homeDir, ".codex", "state_5.sqlite"), (db) => {
@@ -269,6 +277,7 @@ describe("desktop local state", () => {
     writeLog(transcript("b"), '{"status":"RUNNING"}', 20_000);
     writeLog(path, '{"status":"DONE"}\n', 8_000);
     expect(probe(antigravity)).toEqual({ status: "busy", statusSource: "local_state" });
+    expect(probe({ appName: "Desktop", bundleId: "win:antigravity.exe" })).toEqual(probe(antigravity));
     writeLog(path, '{"status":"RUNNING"}\n{"status":"DONE"}\n', 9_000);
     expect(probe(antigravity)?.status).toBe("idle");
     writeLog(path, '{"status":"DONE"}', 80_000);
@@ -291,6 +300,7 @@ describe("desktop local state", () => {
       expect(probe(workBuddy)).toEqual({ status: "idle", statusSource: "local_state" });
       insert.run("active", now - 12_000, null);
       expect(probe(workBuddy)?.status).toBe("busy");
+      expect(probe({ appName: "Desktop", bundleId: "win:workbuddy.exe" })).toEqual(probe(workBuddy));
       insert.run("archived", now - 1000, null);
       expect(probe(workBuddy)?.status).toBe("idle");
       db.exec("BEGIN EXCLUSIVE");

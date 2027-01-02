@@ -47,6 +47,14 @@ export interface NativePairingPlugin {
     deviceId: string;
     deviceName: string;
   }): Promise<LanPairingTicket>;
+  startLanPairingDirect?(options: {
+    host: string;
+    port: number;
+    hostId: string;
+    hostName?: string;
+    deviceId: string;
+    deviceName: string;
+  }): Promise<LanPairingTicket>;
   pollLanPairing(options: { requestId: string }): Promise<LanPairingPollResult>;
   cancelLanPairing(options: { requestId: string }): Promise<void>;
   scanQr(): Promise<QrScanResult>;
@@ -96,7 +104,48 @@ export function formatSasCode(code: string): string {
 export function guessDeviceName(userAgent = globalThis.navigator?.userAgent ?? ""): string {
   if (/iPad/i.test(userAgent)) return "iPad";
   if (/iPhone/i.test(userAgent)) return "iPhone";
+  if (/Android/i.test(userAgent)) return "Android";
   return "手机";
+}
+
+export interface LanDiscoveryCode {
+  host: string;
+  port: number;
+  hostId: string;
+  hostName?: string;
+}
+
+function privateIpv4(value: string): boolean {
+  const parts = value.split(".").map(Number);
+  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return false;
+  return parts[0] === 10 ||
+    (parts[0] === 172 && parts[1]! >= 16 && parts[1]! <= 31) ||
+    (parts[0] === 192 && parts[1] === 168);
+}
+
+/** Parse a keyless desktop LAN discovery code and reject all credential-bearing or public URLs. */
+export function parseLanDiscoveryUri(raw: string): LanDiscoveryCode | null {
+  let url: URL;
+  try { url = new URL(raw.trim()); } catch { return null; }
+  if (url.protocol !== "pokopop:" || url.hostname.toLowerCase() !== "lan" || url.pathname !== "" ||
+      url.username || url.password || url.hash || url.searchParams.size < 3 || url.searchParams.size > 4) return null;
+  const allowed = new Set(["ip", "port", "hostId", "name"]);
+  const seen = new Set<string>();
+  for (const key of url.searchParams.keys()) {
+    if (!allowed.has(key) || seen.has(key)) return null;
+    seen.add(key);
+  }
+  if (!["ip", "port", "hostId"].every((key) => seen.has(key))) return null;
+  const host = url.searchParams.get("ip")?.trim() ?? "";
+  const portRaw = url.searchParams.get("port") ?? "";
+  const hostId = url.searchParams.get("hostId")?.trim() ?? "";
+  if (!privateIpv4(host) || host.split(".").map(Number).join(".") !== host || !/^[0-9a-f]{12}$/i.test(hostId)) return null;
+  if (!/^[1-9][0-9]{0,4}$/.test(portRaw)) return null;
+  const port = Number(portRaw);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
+  const hostNameRaw = url.searchParams.get("name")?.trim() ?? "";
+  return hostNameRaw ? { host, port, hostId: hostId.toLowerCase(), hostName: hostNameRaw.slice(0, 64) } :
+    { host, port, hostId: hostId.toLowerCase() };
 }
 
 export function normalizeLanPairing(raw: LanPairingPollResult["pairing"]): Pairing | null {

@@ -6,10 +6,21 @@ import type { DesktopCore } from "./index.js";
 import type { LanPairingOptions } from "./lan-pairing.js";
 import { createDesktopChannel, refreshDelay, snapshotFor, type TransportCredentials } from "./transport.js";
 
-function allowedOrigin(value?: string): boolean {
+/**
+ * Accept only browser origins that can be produced by our local clients.
+ *
+ * Android Capacitor uses both http(s)://localhost and may include an explicit
+ * development port. Keep the matcher deliberately literal so user-info,
+ * alternate hostnames, paths and suffix tricks such as localhost.evil.com are
+ * rejected before the WebSocket upgrade is handed to ws.
+ */
+export function allowedOrigin(value?: string): boolean {
   if (value === undefined || value === "capacitor://localhost" || value === "ionic://localhost") return true;
-  const match = /^http:\/\/(?:localhost|127\.0\.0\.1):([0-9]{1,5})$/.exec(value);
-  return !!match && Number(match[1]) > 0 && Number(match[1]) <= 65535;
+  const match = /^https?:\/\/localhost(?::([1-9][0-9]{0,4}))?$/.exec(value)
+    ?? /^http:\/\/127\.0\.0\.1:([1-9][0-9]{0,4})$/.exec(value);
+  if (!match) return false;
+  const port = match[1];
+  return port === undefined || (Number(port) >= 1 && Number(port) <= 65535);
 }
 
 function equal(a: string, b: string) {

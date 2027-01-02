@@ -97,6 +97,7 @@ afterEach(async () => {
   servers.clear();
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
 
@@ -124,11 +125,11 @@ async function http(server: Server, path: string, body?: object | string, ip = "
   return { status: Number(head!.split(" ")[1]), body: JSON.parse(json!) };
 }
 
-function setup() {
+function setup(core?: DesktopCore) {
   let decide!: (approval: boolean) => void;
   const promptUser = vi.fn<NonNullable<LanPairingOptions["promptUser"]>>(() => new Promise(resolve => { decide = resolve; }));
   const trust = vi.fn();
-  const server = createLanPairingServer({ ...host, pairing, promptUser, onApproveDevice: trust, advertiseBonjour: false });
+  const server = createLanPairingServer({ ...host, pairing, ...(core ? { core } : {}), promptUser, onApproveDevice: trust, advertiseBonjour: false });
   servers.add(server);
   const client = createECDH("prime256v1");
   const request = { deviceName: "手机 iPhone", deviceId: "phone-1", clientPublicKey: client.generateKeys("base64") };
@@ -207,6 +208,52 @@ describe.skipIf(process.platform !== "darwin")("macOS pairing integrations", () 
 });
 
 describe("LAN pairing HTTP", () => {
+  it("blocks new requests and refuses an outstanding approval after locking", async () => {
+    const core = new DesktopCore(host);
+    const { start, poll, promptUser, trust, decide } = setup(core);
+    const pending = await start({ clientType: "android_app" });
+    core.setPairingLocked(true);
+    decide(true);
+    expect(await poll(pending.body)).toEqual({ status: "rejected" });
+    expect(await start()).toEqual({ status: 403, body: { error: "PAIRING_LOCKED" } });
+    expect(promptUser).toHaveBeenCalledOnce();
+    expect(trust).not.toHaveBeenCalled();
+  });
+
+  it("uses the Windows pairing helper response fields and hidden process options", async () => {
+    vi.stubGlobal("process", Object.create(process, { platform: { value: "win32" } }));
+    const output = new EventEmitter() as EventEmitter & { setEncoding: (encoding: string) => EventEmitter };
+    output.setEncoding = () => output;
+    const child = Object.assign(new EventEmitter(), {
+      stdout: output,
+      stdin: Object.assign(new EventEmitter(), { end: vi.fn() }),
+      kill: vi.fn(),
+    });
+    native.spawn.mockReturnValueOnce(child);
+    const trust = vi.fn();
+    const server = createLanPairingServer({ ...host, pairing, onApproveDevice: trust, advertiseBonjour: false });
+    servers.add(server);
+    const { body } = await http(server, "/pair/request", {
+      deviceName: "Windows Phone", deviceId: "android-win-test", clientPublicKey: fixture.client, clientType: "android_app",
+    });
+    await vi.waitFor(() => expect(native.spawn).toHaveBeenCalledOnce());
+    expect(native.spawn).toHaveBeenCalledWith(expect.any(String), ["prompt-pairing"], expect.objectContaining({ windowsHide: true }));
+    expect(JSON.parse(child.stdin.end.mock.calls[0]![0])).toMatchObject({ requestId: body.requestId, deviceName: "Windows Phone", code: expect.stringMatching(/^\d{6}$/) });
+    output.emit("data", JSON.stringify({ ok: true, accepted: true }));
+    child.emit("close", 0);
+    await vi.waitFor(() => expect(trust).toHaveBeenCalledWith("android-win-test", expect.objectContaining({ clientType: "android_app" })));
+    expect((await http(server, `/pair/status?id=${body.requestId}&token=${body.pollToken}`)).body.status).toBe("approved");
+  });
+
+  it("accepts Android native clients, preserves the iOS default, and rejects unknown client types", async () => {
+    const { start, poll, decide, trust } = setup();
+    expect((await start({ clientType: "nope" })).status).toBe(400);
+    const android = await start({ clientType: "android_app", deviceId: "android-1" });
+    decide(true);
+    expect(await poll(android.body)).toMatchObject({ status: "approved" });
+    expect(trust).toHaveBeenCalledWith("android-1", expect.objectContaining({ clientType: "android_app" }));
+  });
+
   it("exposes only public info, then returns the encrypted pairing fields with adminToken exactly once after approval", async () => {
     const { server, start, poll, client, trust, promptUser, decide } = setup();
     expect(await http(server, "/pair/info")).toEqual({ status: 200, body: { ok: true, ...host, version: 1 } });
@@ -413,6 +460,18 @@ describe("LAN direct encrypted WebSocket", () => {
   const health = { type: "admin.request", requestId: "h", action: "host_health" } as const;
   const lock = { ...health, requestId: "l", action: "set_pairing_lock", locked: true } as const;
   const revoke = { ...health, requestId: "r", action: "revoke_device", targetDeviceId: "web" } as const;
+
+  it("upgrades trusted Android WebViews and sends an encrypted snapshot for both localhost schemes", async () => {
+    const { core, open } = await directServer();
+    core.trust.trust("android", { clientType: "android_app" });
+    for (const origin of ["http://localhost", "https://localhost", "http://localhost:1", "https://localhost:65535"]) {
+      const phone = await open("android", {}, origin);
+      expect(await phone.next()).toMatchObject({ type: "joined" });
+      expect(await phone.receive()).toMatchObject({ type: "host.snapshot", capabilities: { lanDirect: true } });
+      phone.socket.close();
+      await phone.closed;
+    }
+  });
 
   it("pairs with an empty relay and an encrypted hostId, then enforces the Mac-approved role and revocation", async () => {
     const { core, server, counts, open, pair, payload } = await directServer();
