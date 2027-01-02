@@ -343,6 +343,7 @@ describe("workspace structure & architecture guards", () => {
     expect(release).not.toContain("android-actions/setup-android");
     expect(read("scripts/build-windows.mjs")).toContain("@vpad/relay");
     expect(release).toContain("ANDROID_KEYSTORE_BASE64");
+    expect(release).toContain('--repo "$GITHUB_REPOSITORY"');
     expect(release).toContain("PokoPop-android-preview-debug.apk");
     expect(release).not.toContain("app-debug.apk dist-release/android/PokoPop-android.apk");
 
