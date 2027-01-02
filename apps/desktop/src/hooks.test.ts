@@ -46,10 +46,12 @@ describe("hook state & safe install/uninstall", () => {
     const chainScript = await readFile(res1.chainScriptPath!, "utf8");
     expect(chainScript).toContain("'/bin/sleep' '10'");
 
-    // Execute generated wrapper script: even with `/bin/sleep 10` as existing notify, hard 1s cap MUST exit 0 swiftly!
-    const startMs = Date.now();
-    await execFileAsync("/bin/sh", [res1.chainScriptPath!]);
-    expect(Date.now() - startMs).toBeLessThan(3500);
+    // Execute generated POSIX wrapper script on Unix hosts: even with `/bin/sleep 10` as existing notify, hard 1s cap MUST exit 0 swiftly!
+    if (process.platform !== "win32") {
+      const startMs = Date.now();
+      await execFileAsync("/bin/sh", [res1.chainScriptPath!]);
+      expect(Date.now() - startMs).toBeLessThan(3500);
+    }
 
     // 3. Post-install user edits MUST survive uninstall (surgical removal instead of clobbering!)
     const editedAfterInstall = res1.content + 'model = "example-model"\r\n';

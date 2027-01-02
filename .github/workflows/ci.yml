@@ -67,20 +67,22 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
       - name: Install Android SDK 37
         shell: bash
         run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDKMANAGER=$(ls -d "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n 1)
+          echo "Using sdkmanager: $SDKMANAGER (SDK_ROOT=$SDK_ROOT)"
           set +o pipefail
-          yes | sdkmanager --licenses >/dev/null || true
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
           set -o pipefail
-          PLATFORM_PKG=$(sdkmanager --list 2>/dev/null | awk '$1 ~ /^platforms;android-37(\.0)?$/ {print $1}' | head -n 1)
+          PLATFORM_PKG=$("$SDKMANAGER" --sdk_root="$SDK_ROOT" --list 2>/dev/null | awk '$1 ~ /^platforms;android-37(\.0)?$/ {print $1}' | head -n 1)
           PLATFORM_PKG=${PLATFORM_PKG:-platforms;android-37.0}
           echo "Installing $PLATFORM_PKG"
           set +o pipefail
-          yes | sdkmanager "$PLATFORM_PKG" "build-tools;36.1.0"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" "$PLATFORM_PKG" "build-tools;36.1.0"
           set -o pipefail
-          ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/platforms/android-37*
+          ls -d "$SDK_ROOT"/platforms/android-37*
       - uses: gradle/actions/setup-gradle@v4
       - name: Restore Capacitor Gradle wrapper
         run: node --input-type=module -e "import('./scripts/build-android.mjs').then(({ensureWrapper}) => ensureWrapper())"

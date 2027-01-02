@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Install the offline Mac speech-recognition runtime and SenseVoiceSmall int8 model.
  * This script uses Node and system Python tooling only. It does not add workspace dependencies.

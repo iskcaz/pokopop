@@ -337,8 +337,11 @@ describe("workspace structure & architecture guards", () => {
   it("enforces Android/Windows security, signing and real-world clipboard/focus guards", () => {
     const ci = read(".github/workflows/ci.yml");
     const release = read(".github/workflows/release-installers.yml");
-    expect(ci).toContain("sdkmanager --licenses");
-    expect(release).toContain("sdkmanager --licenses");
+    expect(ci).toContain("--licenses");
+    expect(release).toContain("--licenses");
+    expect(ci).not.toContain("android-actions/setup-android");
+    expect(release).not.toContain("android-actions/setup-android");
+    expect(read("scripts/build-windows.mjs")).toContain("@vpad/relay");
     expect(release).toContain("ANDROID_KEYSTORE_BASE64");
     expect(release).toContain("PokoPop-android-preview-debug.apk");
     expect(release).not.toContain("app-debug.apk dist-release/android/PokoPop-android.apk");

@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // pnpm build:windows --node-exe <node.exe> --shasums <SHASUMS256.txt> [--iscc <ISCC.exe> | --portable-only]
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -109,7 +108,7 @@ function main() {
   const bytes = readFileSync(node);
   const version = verifyNodeRuntime(bytes, readFileSync(sums, "utf8"));
   console.log(`已核验 Node ${version} win-x64/node.exe`);
-  pnpm(["--filter", "@vpad/protocol", "build"]);
+  pnpm(["--filter", "@vpad/protocol", "--filter", "@vpad/relay", "build"]);
   pnpm(["--filter", "@vpad/desktop", "exec", "tsc", "-p", "tsconfig.json"]);
 
   rmSync(portable, { recursive: true, force: true });
