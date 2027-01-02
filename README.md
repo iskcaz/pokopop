@@ -5,9 +5,20 @@
 [English](README_en.md) · [在线试玩（免安装）](https://iskcaz.github.io/pokopop/) · [版本记录](CHANGELOG.md) · [安全说明](SECURITY.md) · [素材许可](apps/mobile-web/public/theme/LICENSE-ASSETS.md)
 
 <p align="center">
-  <img src="docs/media/day.png" width="360" alt="日间 AI 娘合租客厅，包含角色、工位和弹射道具">
-  <img src="docs/media/night.png" width="360" alt="夜间 AI 娘合租客厅，包含角色、工位和弹射道具">
+  <img src="docs/media/demo-slingshot.gif" width="300" alt="日间 AI 娘合租客厅：输入核对后拉皮筋折纸飞机弹射派活">
+  <img src="docs/media/demo-props.gif" width="300" alt="夜间 AI 娘合租客厅：打开道具盒选择糖果、小红花与鸡蛋全屏狂弹互动">
 </p>
+<p align="center">
+  <sub>左：日间客厅 · 输入核对 → 拉弹弓折纸飞机派活　｜　右：夜间客厅 · 道具盒 → 糖果 / 小红花 / 鸡蛋全屏狂弹</sub>
+</p>
+
+<details>
+<summary>查看日夜客厅高清静态原图</summary>
+<p align="center">
+  <img src="docs/media/day.png" width="320" alt="日间 AI 娘合租客厅，包含角色、工位和弹射道具">
+  <img src="docs/media/night.png" width="320" alt="夜间 AI 娘合租客厅，包含角色、工位和弹射道具">
+</p>
+</details>
 
 **先玩一下：** 用手机或电脑浏览器打开 <https://iskcaz.github.io/pokopop/>，直接进入客厅，拉弹弓、扔道具、切换日夜和极简模式，无需安装。
 

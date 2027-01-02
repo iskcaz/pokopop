@@ -26,6 +26,7 @@ const REQUIRED_FILES = [
   "apps/mobile-web/public/theme/LICENSE-ASSETS.md",
   "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md", ".github/workflows/ci.yml",
   "docs/media/day.png", "docs/media/night.png",
+  "docs/media/demo-slingshot.gif", "docs/media/demo-props.gif",
 ];
 const read = (path: string) => readFileSync(resolve(ROOT, path), "utf8");
 
@@ -33,7 +34,7 @@ describe("workspace structure & architecture guards", () => {
   it("ships the bilingual release files, matching screenshots and MIT notice", () => {
     for (const path of REQUIRED_FILES) expect(existsSync(resolve(ROOT, path)), path).toBe(true);
     for (const file of ["README.md", "README_en.md"]) {
-      for (const term of ["PokoPop", "Node.js 24", "pnpm demo", "docs/media/day.png", "docs/media/night.png"]) {
+      for (const term of ["PokoPop", "Node.js 24", "pnpm demo", "docs/media/day.png", "docs/media/night.png", "docs/media/demo-slingshot.gif", "docs/media/demo-props.gif"]) {
         expect(read(file), file).toContain(term);
       }
     }

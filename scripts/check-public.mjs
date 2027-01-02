@@ -26,8 +26,10 @@ const THEME_WEBP = [
   "workbuddy.webp", "workbuddy-face.webp", "workbuddy-motion.webp",
 ].map((name) => THEME_DIR + name);
 const THEME_FILES = new Set([...THEME_WEBP, THEME_DIR + "LICENSE-ASSETS.md"]);
+const PUBLIC_MEDIA_GIFS = new Set(["docs/media/demo-slingshot.gif", "docs/media/demo-props.gif"]);
 const isThemeFile = (file) => file.startsWith(THEME_DIR);
 const isAllowedThemeFile = (file) => THEME_FILES.has(file);
+const isAllowedMediaGif = (file) => PUBLIC_MEDIA_GIFS.has(file);
 const blocked = /(^|\/)(?:refs|node_modules|dist(?:-demo)?|DerivedData|xcuserdata|local-theme|[^/]*-assets|\.env(?:\..*)?|LocalSigning\.xcconfig|\.vpad)(\/|$)|^(?:STATE\.md|docs\/(?:briefs|tasks)\/)|\.(?:pem|p8|p12|mobileprovision|ipa|log|sqlite|onnx|jsonl)$/i;
 const rules = [
   ["home path", /\/(?:Users|home)\/[\w.-]+\//],
@@ -67,7 +69,7 @@ for (const { mode, hash, stage, file, tracked } of entries) {
   const body = data.toString("utf8");
   if (mode === "120000" && (file !== "apps/ios/ios/App/CapApp-SPM/symlinks/capacitor-ios" ||
       body !== "../../../../node_modules/@capacitor/ios")) reject("unexpected symlink");
-  if (data.includes(0) && !file.endsWith(".png") && !allowedTheme) reject("unexpected binary");
+  if (data.includes(0) && !file.endsWith(".png") && !allowedTheme && !isAllowedMediaGif(file)) reject("unexpected binary");
   const text = file + "\n" + body;
   for (const [rule, pattern] of rules) if (pattern.test(text)) reject(rule);
   for (const [ip] of text.matchAll(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g)) {

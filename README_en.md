@@ -5,9 +5,20 @@ A pocket-sized voice deck for the AI sessions running on your Mac.
 [简体中文](README.md) · [Play online (no install)](https://iskcaz.github.io/pokopop/) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Asset license](apps/mobile-web/public/theme/LICENSE-ASSETS.md)
 
 <p align="center">
-  <img src="docs/media/day.png" width="360" alt="Daytime AI-girl shared living room with characters, desks and slingshot props">
-  <img src="docs/media/night.png" width="360" alt="Nighttime AI-girl shared living room with characters, desks and slingshot props">
+  <img src="docs/media/demo-slingshot.gif" width="300" alt="Daytime AI-girl living room: compose, review, pull the slingshot and launch a paper plane">
+  <img src="docs/media/demo-props.gif" width="300" alt="Nighttime AI-girl living room: open the prop drawer and volley candy, flowers and eggs">
 </p>
+<p align="center">
+  <sub>Left: Daytime room · review draft → pull slingshot to launch paper plane　|　Right: Nighttime room · prop drawer → wild bounce volley</sub>
+</p>
+
+<details>
+<summary>View full-resolution day & night static screenshots</summary>
+<p align="center">
+  <img src="docs/media/day.png" width="320" alt="Daytime AI-girl shared living room with characters, desks and slingshot props">
+  <img src="docs/media/night.png" width="320" alt="Nighttime AI-girl shared living room with characters, desks and slingshot props">
+</p>
+</details>
 
 **Try it first:** open <https://iskcaz.github.io/pokopop/> on a phone or desktop browser. Walk into the living room, pull the slingshot, throw props and switch between day, night and minimal modes without installing anything.
 
